@@ -75,6 +75,18 @@ Not in 1.3.0: design changes come in a future version (Shalev, 2026-11-23).
   - **A recovery view** (reference 4, a dark screen): the body coloured by how recently each muscle was trained, with "days since your last workout" and "fresh muscle groups" counts, and a Start workout button. Fits the guiding principle (flexibility first) and the Smart workout: the user sees which muscles are ready before choosing today's workout. 
   - Fits the Design idea above: dark background, one accent colour for the worked muscles.
   - References 1–3 are stock images (Adobe Stock and Alamy watermarks) and reference 4 is from another app: use them for style only. The body drawing must be drawn for this app or come from a source that's free to use. (1.4.0)
+- 2026-11-30: Simpler screens and navigation (UX review of Design D, Keep it simple principle). Chosen by Shalev; for 1.4.0.
+  - **Start a workout in one tap.** "Start a new workout" on Home goes straight into the workout. Smart workout appears there as a choice only once it exists; Previous workouts stays under the Workouts tab.
+  - **One navigation system.** Drop the ☰ menu: profile and settings open from a small round avatar in the top corner of Home.
+  - **Profile reminder as a slim one-line banner** (or shown after the first workout), not a big card at the top of Home.
+  - **One number per graphic.** The weekly ring shows workouts only; sets go in a small line of text under it.
+  - **Workout screen: fewer actions at once** (9 today). The main record button alone at the centre; "Same again" and "Undo" side by side on one row; typing behind a small keyboard icon instead of a permanent text box; Next exercise and End workout at the bottom.
+    - The record button doesn't have to be a big round mic. Options to choose from: (a) **a dumbbell-shaped button** with a small mic inside the handle, so it reads as "log a set" and stays recognisable as voice; (b) **a wide "hold to talk" bar** across the bottom, in thumb reach, like a walkie-talkie; (c) **the "next set" tile itself** as the record target. Whatever the shape, keep a mic symbol on it so it's clear it listens.
+  - **Say it once.** Drop the "Last: …" line under the set tiles: the tiles and the Same again button already show the last set.
+  - **One way into the session log.** Keep the **Session log** button; remove the "All sets" link on the exercise card.
+  - **The "next" set tile adds a set by hand.** Tapping it opens a quick number pad pre-filled with the last set; adjust and save. The pad has a **decimal point** (e.g. 22.5 kg). This replaces the text box for manual entry.
+  - **Instructions only while warming up.** The hint ("Say '8 reps', 'same again'…") shows during the warm-up sets and disappears once the user reaches their working weight for that exercise (known from their history). For a new exercise with no history, it shows for the first few sets.
+  - **Bigger rest timer right after a set**, since that's what the user looks at between sets; it shrinks back when the next set starts.
 
 ## Coming soon
 
