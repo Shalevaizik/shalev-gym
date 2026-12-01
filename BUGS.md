@@ -12,6 +12,9 @@ How it works:
 
 - 2026-11-30: On the start screen, the floating "Start a new workout" button covers the week strip ("This week" and the days) on a phone-sized screen. Seen in the 1.4.0 design (Design D) during the UX review. Fix: leave room under the last card for the button and the tab bar, so the week is fully visible above them.
 
+- 2026-12-01: Can't change an exercise's equipment (e.g. dumbbells → machine) before logging its first set. The Edit exercise screen opens, but Save refuses with "Add at least one set, or delete the exercise." (`src/app/exercise/[id].tsx`).
+  - Suggested fix: allow saving with no sets while the exercise is the one in progress, so equipment, name or bar can be corrected right after it starts. A finished exercise with no sets still asks to add a set or delete it.
+
 ## Fixed, waiting for the next build
 
 (none)
