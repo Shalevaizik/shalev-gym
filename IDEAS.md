@@ -59,6 +59,12 @@ Why: the gym apps Shalev tried that suggest a daily workout mostly fill a preset
     - **A. Record line:** one small line under the exercise name: "🏆 PR 30/side × 6 · 12 Oct". Tap it to open that exercise's progress chart.
     - **B. PR tile in the set row (chosen):** a lime-outlined tile at the end of the sideways set tiles ("PR 30×6"), so each set is laid out next to the target. When a set beats it, the tile turns into "NEW PR" with a short vibration.
     - **C. Progress bar:** a thin bar under the name showing today's best set against the PR (e.g. 25 of 30 kg), filling up as the sets get heavier.
+  - **Two kinds of PR** (Shalev, 2026-12-01):
+    - **Weight PR:** the heaviest weight ever lifted on the exercise, at any reps (e.g. 30/side × 6).
+    - **Reps PR:** the most reps ever done at a given weight (e.g. at 25/side, best 12 reps). Beating it at a lighter weight is a PR too.
+    - The PR tile shows the weight PR, and under it the reps PR **at the weight you're using now**, e.g. "🏆 PR 30×6" and "at 25: best ×12". Once you log a set at a new weight, the reps line follows that weight.
+    - A set counts as a **New PR** if it's heavier than ever, or has more reps than ever at that weight. The tile says which one: "NEW PR · weight" or "NEW PR · reps".
+    - Timed exercises (e.g. plank): the PR is the longest time. Bodyweight without added weight: the most reps.
   - Whichever is chosen: a short **"New PR" moment** (tile or banner, plus a vibration) when a set beats the record, and the PR is also marked in the Session log and the workout summary.
   - **"Last time" (chosen, shown with B):** (e.g. "Last time 27.5 × 8, 3 days ago"), often more useful than the PR for picking today's working weight.
   - Keep it simple: one line or one tile, details one tap away. A new exercise with no history shows nothing (or "First time").
