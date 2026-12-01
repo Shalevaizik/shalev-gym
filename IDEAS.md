@@ -53,14 +53,14 @@ Why: the gym apps Shalev tried that suggest a daily workout mostly fill a preset
   - Before using any model: check its license (some are personal or non-commercial use only), test its quality on real voice and video, and compare running costs (Hugging Face paid hosting vs. a small model on the phone).
   - Optional: finish the Hugging Face connector sign-in on claude.ai (Settings → Connectors) so Claude can search and compare models.
 
-- 2026-12-01: Show my PR (personal record) for an exercise as soon as I start it, so I know what to beat. Version to be decided.
+- 2026-12-01: Show my PR (personal record) for an exercise as soon as I start it, so I know what to beat. For 1.4.0 (Shalev, 2026-12-01): option B with "Last time".
   - The app already works out PRs per exercise (Analyse → Progress, `src/domain/progress.ts`): the heaviest load for weighted exercises (counting the bar, both dumbbells, both arms), the longest time for timed ones, and the most reps for bodyweight without a body weight entered. The same PR would show here.
-  - Ways to show it (to choose):
+  - Ways to show it (**B chosen**):
     - **A. Record line:** one small line under the exercise name: "🏆 PR 30/side × 6 · 12 Oct". Tap it to open that exercise's progress chart.
-    - **B. PR tile in the set row:** a lime-outlined tile at the end of the sideways set tiles ("PR 30×6"), so each set is laid out next to the target. When a set beats it, the tile turns into "NEW PR" with a short vibration.
+    - **B. PR tile in the set row (chosen):** a lime-outlined tile at the end of the sideways set tiles ("PR 30×6"), so each set is laid out next to the target. When a set beats it, the tile turns into "NEW PR" with a short vibration.
     - **C. Progress bar:** a thin bar under the name showing today's best set against the PR (e.g. 25 of 30 kg), filling up as the sets get heavier.
   - Whichever is chosen: a short **"New PR" moment** (tile or banner, plus a vibration) when a set beats the record, and the PR is also marked in the Session log and the workout summary.
-  - Optional next to it: **"Last time"** (e.g. "Last time 27.5 × 8, 3 days ago"), often more useful than the PR for picking today's working weight.
+  - **"Last time" (chosen, shown with B):** (e.g. "Last time 27.5 × 8, 3 days ago"), often more useful than the PR for picking today's working weight.
   - Keep it simple: one line or one tile, details one tap away. A new exercise with no history shows nothing (or "First time").
 
 ## Design

@@ -10,7 +10,7 @@ The version number lives in `app.json` (`expo.version`) and is shown by the phon
 
 ## 1.4.0: next
 
-In progress. Planned: the design session's choices (design canvas: https://claude.ai/artifact/MiQ1ZUC1waYJpFzef6hUi5) and requirement 25 (the anatomical body map with detailed muscles).
+In progress. Planned: the PR tile with "Last time" on the workout screen (IDEAS.md, 2026-12-01), the simpler screens and navigation (IDEAS.md, 2026-11-30), the design session's choices (design canvas: https://claude.ai/artifact/MiQ1ZUC1waYJpFzef6hUi5) and requirement 25 (the anatomical body map with detailed muscles).
 
 Done so far:
 
