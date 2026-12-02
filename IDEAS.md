@@ -55,38 +55,17 @@ Why: the gym apps Shalev tried that suggest a daily workout mostly fill a preset
 
 ## Design
 
-Not in 1.3.0: design changes come in a future version (Shalev, 2026-11-23).
+Built in 1.4.0 (see VERSIONS.md): the new look (dark only, lime for actions and violet for information, milky tiles, start screen D), the realistic male and female body map with detailed muscles, the recovery view, and the simpler screens and navigation. Design canvas: https://claude.ai/artifact/MiQ1ZUC1waYJpFzef6hUi5
 
-- 2026-11-23: A new look, based on three reference designs in Shalev's Google Drive folder "design ideas" (images 1–3 and the "Personal Touch" notes). What Shalev liked: the colour palettes, the "milky" screens and tiles, the tile arrangements, and the infographics.
-  - **Milky glass tiles:** translucent, frosted cards over a dark background or photo, instead of today's flat white cards.
-  - **Dark only in 1.4.0, with a lime accent** (decided by Shalev, 2026-11-27). The app no longer follows the phone's light mode. A light version of the chosen start screen (D) is kept on the design canvas for future reference, if a light mode is added later.
-  - **Chosen start screen (D, 2026-11-27):** the big weekly ring for workouts and sets, milky glass tiles, a weekly calendar strip (Sunday to Saturday, trained days with their type, rest days marked, today highlighted), a full-width "Start a new workout" button, and a bottom tab bar: Home, Workouts, Analyse, Eat (soon), Challenge (soon). Design canvas: https://claude.ai/artifact/MiQ1ZUC1waYJpFzef6hUi5
-  - **Workout screen:** the sets of the current exercise as one row of tiles that scrolls sideways (newest and "next" on the right), with an "All sets" link to the Session log.
-  - **Infographics:** big numbers, progress rings and gauges (e.g. "75% of this week's goal"), streaks, small charts, and stat tiles (calories, duration, workouts done this week).
-  - **Tile grid:** stats in tiles of different sizes (like reference 2's 58 min / 176 bpm / 3.24 km), e.g. for the workout summary and the start screen.
-  - Rounded pill buttons, rows of icons, and possibly a bottom tab bar (reference 3). Reference 3 also has an "Ask me anything" box, which fits AI idea 2 (ask your training history).
-  - Start with the start screen, the workout screen and Analyse; one shared set of colours and tiles in `src/ui/theme.ts` so every screen follows.
-  - Check: text must stay easy to read in a bright gym and with sweaty hands (contrast, big tap targets); frosted blur can be slow on older Android phones, so have a plain fallback; it must also work right to left for the Hebrew version.
-  - The references are other people's designs: use them for style, not copied. Any athlete photos must be our own or free to use.
-- 2026-11-23: Moved to 1.4.0 (Shalev, 2026-11-26). A realistic body map, based on four new references in the "design ideas" folder ("body 1 male", "Body map 2- male", "Body map 3- female", "Body map 4- female"). (1.4.0)
-  - Today's heat map (requirement 19, `src/ui/BodyMap.tsx`) draws the body from rounded rectangles. The references show a real body outline with each muscle drawn in its true shape: front and back (reference 3 also has a side view), with the worked muscles coloured and the rest grey. (1.4.0)
-  - **Male and female bodies:** show the one that matches the sex in the user's profile (requirement 20a). (1.4.0)
-  - **More detailed muscles** where it helps training decisions, e.g. lats vs. traps, front vs. side vs. rear shoulders, glutes, hamstrings and calves. Reference 2 labels individual muscles; that much anatomy is probably too much for the app, but a muscle could show its name when tapped (requirement 19d). (1.4.0)
-  - **A recovery view** (reference 4, a dark screen): the body coloured by how recently each muscle was trained, with "days since your last workout" and "fresh muscle groups" counts, and a Start workout button. Fits the guiding principle (flexibility first) and the Smart workout: the user sees which muscles are ready before choosing today's workout. 
-  - Fits the Design idea above: dark background, one accent colour for the worked muscles.
-  - References 1–3 are stock images (Adobe Stock and Alamy watermarks) and reference 4 is from another app: use them for style only. The body drawing must be drawn for this app or come from a source that's free to use. (1.4.0)
-- 2026-11-30: Simpler screens and navigation (UX review of Design D, Keep it simple principle). Chosen by Shalev; for 1.4.0.
-  - **Start a workout in one tap.** "Start a new workout" on Home goes straight into the workout. Smart workout appears there as a choice only once it exists; Previous workouts stays under the Workouts tab.
-  - **One navigation system.** Drop the ☰ menu: profile and settings open from a small round avatar in the top corner of Home.
-  - **Profile reminder as a slim one-line banner** (or shown after the first workout), not a big card at the top of Home.
-  - **One number per graphic.** The weekly ring shows workouts only; sets go in a small line of text under it.
-  - **Workout screen: fewer actions at once** (9 today). The main record button alone at the centre; "Same again" and "Undo" side by side on one row; typing behind a small keyboard icon instead of a permanent text box; Next exercise and End workout at the bottom.
-    - The record button stays the round mic for now (Shalev, 2026-11-30). Other shapes discussed for later: a dumbbell-shaped button with a mic in the handle, a wide "hold to talk" bar, or the "next set" tile as the record target.
-  - **Say it once.** Drop the "Last: …" line under the set tiles: the tiles and the Same again button already show the last set.
-  - **One way into the session log.** Keep the **Session log** button; remove the "All sets" link on the exercise card.
-  - **The "next" set tile adds a set by hand.** Tapping it opens a quick number pad pre-filled with the last set; adjust and save. The pad has a **decimal point** (e.g. 22.5 kg). This replaces the text box for manual entry.
-  - **Instructions only while warming up.** The hint ("Say '8 reps', 'same again'…") shows during the warm-up sets and disappears once the user reaches their working weight for that exercise (known from their history). For a new exercise with no history, it shows for the first few sets.
-  - **Bigger rest timer right after a set**, since that's what the user looks at between sets; it shrinks back when the next set starts.
+Still open from those ideas:
+
+- 2026-11-23: **Tile grid:** stats in tiles of different sizes (like reference 2's 58 min / 176 bpm / 3.24 km), e.g. for the workout summary.
+- 2026-11-23: **More infographics:** streaks, small charts and stat tiles (calories, duration). Big numbers and rings are already in 1.4.0.
+- 2026-11-23: An **"Ask me anything" box** like reference 3, which fits AI idea 2 (ask your training history).
+- 2026-11-23: A **side view of the body** (reference 3 has one), next to front and back.
+- 2026-11-27: **A light mode,** if wanted later. A light version of start screen D is kept on the design canvas.
+- 2026-11-30: **Other shapes for the record button:** a dumbbell-shaped button with a mic in the handle, a wide "hold to talk" bar, or the "next set" tile as the record target. 1.4.0 uses a full-width Record set button at the bottom.
+- For any design work: text must stay easy to read in a bright gym and with sweaty hands (contrast, big tap targets); frosted blur can be slow on older Android phones, so have a plain fallback; it must work right to left for the Hebrew version. Reference designs are other people's: use them for style, not copied, and any photos must be our own or free to use.
 
 ## Coming soon
 
