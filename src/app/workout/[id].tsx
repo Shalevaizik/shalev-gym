@@ -67,7 +67,7 @@ import { ExerciseConfirm } from '@/ui/ExerciseConfirm';
 import { haptic } from '@/ui/haptics';
 import { MicButton } from '@/ui/MicButton';
 import { Glow } from '@/ui/Glow';
-import { FONT, useTheme, type Theme } from '@/ui/theme';
+import { FONT, RADIUS, type Theme, useTheme } from '@/ui/theme';
 import { useSpeechToText } from '@/voice/useSpeechToText';
 
 function goHome() {
@@ -1329,7 +1329,7 @@ const styles = StyleSheet.create({
   setRowCount: { fontSize: 12 },
   setRowAll: { fontSize: 12, fontWeight: '700' },
   setRowContent: { gap: 6, paddingRight: 2 },
-  setTile: { width: 62, paddingVertical: 8, borderRadius: 14, borderWidth: 1, alignItems: 'center' },
+  setTile: { width: 62, paddingVertical: 8, borderRadius: RADIUS.small, borderWidth: 1, alignItems: 'center' },
   setTileNext: { borderStyle: 'dashed', borderWidth: 1.5 },
   setTileLabel: { fontSize: 10, fontWeight: '700' },
   setTileValue: { fontSize: 15, fontFamily: FONT.display, marginTop: 2 },
@@ -1354,14 +1354,14 @@ const styles = StyleSheet.create({
   workoutTitle: { fontSize: 26, fontWeight: '800', flexShrink: 1, textAlign: 'left' },
   renameBox: { gap: 8 },
   renameHint: { fontSize: 14, textAlign: 'left' },
-  doubt: { borderWidth: 1.5, borderRadius: 14, padding: 14, gap: 10 },
+  doubt: { borderWidth: 1.5, borderRadius: RADIUS.tile, padding: 14, gap: 10 },
   doubtTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   doubtTitle: { fontSize: 18, fontWeight: '700', flexShrink: 1, textAlign: 'left' },
   doubtText: { fontSize: 15, lineHeight: 21, textAlign: 'left' },
   date: { fontSize: 15, textAlign: 'left' },
   times: { fontSize: 18, fontWeight: '700', marginTop: 2, textAlign: 'left' },
   summary: { fontSize: 17, textAlign: 'left' },
-  card: { borderWidth: 1, borderRadius: 20 },
+  card: { borderWidth: 1, borderRadius: RADIUS.tile },
   eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 0.9, textAlign: 'left' },
   prompt: { fontSize: 24, fontWeight: '700', marginTop: 2, textAlign: 'left' },
   promptCompact: { fontSize: 20 },
@@ -1379,7 +1379,7 @@ const styles = StyleSheet.create({
     textAlign: 'auto',
   },
   goButton: { width: 76 },
-  suggestions: { borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
+  suggestions: { borderWidth: 1, borderRadius: RADIUS.tile, overflow: 'hidden' },
   suggestion: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 6 },
   suggestionName: { fontSize: 16, fontWeight: '600', textAlign: 'left' },
   suggestionNote: { fontSize: 13, marginTop: 1, textAlign: 'left' },
@@ -1400,11 +1400,11 @@ const styles = StyleSheet.create({
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   list: { gap: 10 },
   sectionTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 0.9, marginTop: 4, textAlign: 'left' },
-  placeholder: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 24 },
+  placeholder: { borderWidth: 1, borderStyle: 'dashed', borderRadius: RADIUS.tile, padding: 24 },
   placeholderText: { fontSize: 16, textAlign: 'center' },
   error: { fontSize: 15, textAlign: 'left' },
   actions: { gap: 10 },
-  endBox: { borderWidth: 1, borderRadius: 16, padding: 14 },
+  endBox: { borderWidth: 1, borderRadius: RADIUS.tile, padding: 14 },
   confirmText: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
   confirmNote: { fontSize: 15, textAlign: 'center' },
   pressed: { opacity: 0.8 },

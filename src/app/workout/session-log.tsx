@@ -13,7 +13,7 @@ import { count, t, titleText } from '@/i18n/core';
 import { Button } from '@/ui/Button';
 import { ExerciseCard } from '@/ui/ExerciseCard';
 import { haptic } from '@/ui/haptics';
-import { useTheme } from '@/ui/theme';
+import { RADIUS, useTheme } from '@/ui/theme';
 
 // The log of a running workout so far (requirement 22c): every exercise and set, opened from the
 // workout screen's "Session log" button. Back returns straight to logging.
@@ -170,10 +170,10 @@ const styles = StyleSheet.create({
   meta: { fontSize: 15, marginTop: 2, textAlign: 'left' },
   item: { gap: 4 },
   now: { fontSize: 12, fontWeight: '700', letterSpacing: 0.9, textAlign: 'left' },
-  placeholder: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 24 },
+  placeholder: { borderWidth: 1, borderStyle: 'dashed', borderRadius: RADIUS.tile, padding: 24 },
   placeholderText: { fontSize: 16, textAlign: 'center' },
   error: { fontSize: 15, textAlign: 'left' },
-  deleteBox: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
+  deleteBox: { borderWidth: 1, borderRadius: RADIUS.tile, padding: 16, gap: 10 },
   confirmText: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
   confirmNote: { fontSize: 15, textAlign: 'center' },
 });

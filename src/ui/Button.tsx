@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useTheme } from './theme';
+import { RADIUS, useTheme } from './theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -59,10 +59,10 @@ export function Button({ label, onPress, variant = 'primary', icon, busy, disabl
 }
 
 const styles = StyleSheet.create({
-  clip: { borderRadius: 16, overflow: 'hidden' },
+  clip: { borderRadius: RADIUS.pill, overflow: 'hidden' },
   button: {
     minHeight: 52,
-    borderRadius: 16,
+    borderRadius: RADIUS.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

@@ -7,7 +7,7 @@ import { SESSION_MOVEMENTS } from '@/domain/session';
 
 import type { IconName } from './Button';
 import { haptic } from './haptics';
-import { useTheme } from './theme';
+import { RADIUS, useTheme } from './theme';
 
 type Props = {
   // Movements the trainer used before, newest first.
@@ -166,7 +166,7 @@ export function MovementPicker({ recent, added, onAdd, onDone }: Props) {
 }
 
 const styles = StyleSheet.create({
-  box: { borderWidth: 1.5, borderRadius: 16, padding: 12, gap: 10 },
+  box: { borderWidth: 1.5, borderRadius: RADIUS.tile, padding: 12, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 17, fontWeight: '700' },
   done: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },

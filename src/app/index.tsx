@@ -18,7 +18,7 @@ import { Button } from '@/ui/Button';
 import { Glow } from '@/ui/Glow';
 import { haptic } from '@/ui/haptics';
 import { TabBar } from '@/ui/TabBar';
-import { FONT, useTheme } from '@/ui/theme';
+import { FONT, RADIUS, useTheme } from '@/ui/theme';
 import { WeekRing } from '@/ui/WeekRing';
 import { WeekStrip } from '@/ui/WeekStrip';
 
@@ -30,7 +30,7 @@ function greeting(now: Date): string {
 }
 
 // The start screen (requirement 18, design D): this week's ring and days, one big button to start
-// or continue a workout, and the tab bar (Home, Workouts, Analyse, Eat and Challenge coming soon).
+// or continue a workout, and the tab bar (Home, Workouts, Analyse).
 export default function Start() {
   const db = useSQLiteContext();
   const { user } = useAuth();
@@ -38,7 +38,6 @@ export default function Start() {
   const [active, setActive] = useState<Workout | null>(null);
   const [training, setTraining] = useState<TrainingWorkout[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [soon, setSoon] = useState<'eat' | 'challenge' | null>(null);
   const [readyMonth, setReadyMonth] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const userId = user?.id;
@@ -47,7 +46,6 @@ export default function Start() {
     useCallback(() => {
       if (!userId) return;
       let cancelled = false;
-      setSoon(null);
       (async () => {
         try {
           await closeStaleWorkout(db, userId, new Date());
@@ -212,13 +210,6 @@ export default function Start() {
       </ScrollView>
 
       <View style={styles.bottom}>
-        {soon && (
-          <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.textMuted }]}>
-            {soon === 'eat'
-              ? t('Eat is coming soon. Nutrition tracking will be added in a later version.')
-              : t('Challenges are coming in a later version: pick a workout you did and challenge a friend to beat it.')}
-          </Text>
-        )}
         <Pressable
           accessibilityHint={active ? t('Goes back to the workout in progress') : t('Choose a manual or smart workout')}
           accessibilityRole="button"
@@ -241,7 +232,7 @@ export default function Start() {
             )}
           </View>
         </Pressable>
-        <TabBar current="home" onSoon={setSoon} />
+        <TabBar current="home" />
       </View>
     </View>
   );
@@ -254,7 +245,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   eyebrow: { fontSize: 11, fontWeight: '600', letterSpacing: 1 },
   hello: { fontSize: 26, fontFamily: FONT.display, marginTop: 2 },
-  card: { borderWidth: 1, borderRadius: 22 },
+  card: { borderWidth: 1, borderRadius: RADIUS.tile },
   ringCard: { alignItems: 'center', paddingTop: 16, paddingBottom: 14, paddingHorizontal: 12, gap: 8 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 18 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },

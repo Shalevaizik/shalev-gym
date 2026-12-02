@@ -14,7 +14,7 @@ import {
   type Workout,
 } from '@/domain/workout';
 import { t, titleText } from '@/i18n/core';
-import { useTheme } from '@/ui/theme';
+import { RADIUS, useTheme } from '@/ui/theme';
 
 // Previous workouts by day, each with its title, time and length (requirement 21).
 export default function WorkoutHistory() {
@@ -97,7 +97,7 @@ export default function WorkoutHistory() {
 const styles = StyleSheet.create({
   content: { padding: 20, flexGrow: 1 },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center' },
-  card: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, gap: 4 },
+  card: { borderWidth: 1, borderRadius: RADIUS.tile, paddingHorizontal: 16, paddingVertical: 14, gap: 4 },
   message: { fontSize: 16, textAlign: 'center', marginTop: 40 },
   day: { marginBottom: 24, gap: 10 },
   dayLabel: { fontSize: 15, fontWeight: '600', textAlign: 'left' },

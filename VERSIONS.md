@@ -15,6 +15,7 @@ In progress. Planned: the design session's choices (design canvas: https://claud
 Done so far:
 
 - Design D, dark only (2026-11-28): every screen uses the new theme (near-black, lime accent, milky glass tiles, Space Grotesk headings). The start screen shows this week's ring (workouts of 4, sets of 80) and the Sunday to Saturday week, a full-width "Start a new workout" button and a tab bar (Home, Workouts, Analyse, Eat and Challenge coming soon). The workout screen shows the current exercise's sets as a row of tiles that scrolls sideways. The weekly goals (4 workouts, 80 sets) are fixed until a goal setting exists.
+- Design v2, step 1: colours and styles (2026-12-02): lime for actions, violet for information, coral-red only for warnings; tiles on fixed dark steps (background, tile, raised, border); one status scale (grey neglected, violet maintaining, lime growing, coral-red overtrained); three roundings (12 small, 22 tiles, pills for main buttons). The tab bar is Home, Workouts and Analyse: the "coming soon" Eat and Challenge tabs are hidden until they exist.
 
 The app's version number in `app.json` stays 1.3.0 until 1.4.0 is built: automatic updates only reach phones whose installed version matches it, so changing it early would stop fixes from reaching the 1.3.0 build.
 

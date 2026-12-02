@@ -34,7 +34,7 @@ import {
 import { hasCardioDetails, type CardioDetails } from '@/domain/cardio';
 import { t } from '@/i18n/core';
 import { Button } from '@/ui/Button';
-import { useTheme, type Theme } from '@/ui/theme';
+import { RADIUS, type Theme, useTheme } from '@/ui/theme';
 
 type DraftSet = {
   key: string;
@@ -638,7 +638,7 @@ const styles = StyleSheet.create({
   chipLabel: { fontSize: 15, fontWeight: '600' },
   pressed: { opacity: 0.6 },
   sets: { gap: 12 },
-  setCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 12 },
+  setCard: { borderWidth: 1, borderRadius: RADIUS.tile, padding: 14, gap: 12 },
   setHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   setTitle: { fontSize: 16, fontWeight: '700' },
   remove: { fontSize: 15, fontWeight: '600' },

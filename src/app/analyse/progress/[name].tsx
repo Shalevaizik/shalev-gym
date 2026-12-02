@@ -9,7 +9,7 @@ import { listBodyWeights, loadTraining } from '@/data/analysisRepo';
 import { exerciseProgress, type ExerciseProgress } from '@/domain/progress';
 import { count, dateLocale, exerciseName, t } from '@/i18n/core';
 import { ProgressChart } from '@/ui/ProgressChart';
-import { useTheme } from '@/ui/theme';
+import { RADIUS, useTheme } from '@/ui/theme';
 
 const METRIC_TEXT = {
   kg: { unit: 'kg', title: 'Heaviest load per workout', note: 'The bar and both sides, both dumbbells, or your body weight plus what you added.' },
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: 20, paddingBottom: 40, flexGrow: 1 },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 14 },
-  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
+  card: { borderWidth: 1, borderRadius: RADIUS.tile, padding: 16, gap: 8 },
   cardTitle: { fontSize: 18, fontWeight: '700' },
   headline: { fontSize: 28, fontWeight: '800' },
   body: { fontSize: 15, lineHeight: 22 },

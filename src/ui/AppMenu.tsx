@@ -12,7 +12,7 @@ import { currentLanguage, dateLocale, t, type Language } from '@/i18n/core';
 import { changeLanguage, HEBREW_READY } from '@/i18n/language';
 
 import { Button } from './Button';
-import { useTheme } from './theme';
+import { RADIUS, useTheme } from './theme';
 
 const SEX_LABEL = { male: 'Male', female: 'Female' } as const;
 
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     width: 320,
     maxWidth: '92%',
     maxHeight: '85%',
-    borderRadius: 18,
+    borderRadius: RADIUS.tile,
     borderWidth: 1,
     boxShadow: '0 8px 24px rgba(0, 0, 0, 0.18)',
   },

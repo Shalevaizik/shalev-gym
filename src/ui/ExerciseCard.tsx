@@ -8,7 +8,7 @@ import { formatTime } from '@/domain/workout';
 import { count, exerciseName, t } from '@/i18n/core';
 import { muscleName } from '@/i18n/names';
 
-import { useTheme } from './theme';
+import { RADIUS, useTheme } from './theme';
 
 type Props = {
   exercise: LoggedExercise;
@@ -95,7 +95,7 @@ function capitalize(text: string): string {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12 },
+  card: { borderWidth: 1, borderRadius: RADIUS.tile, paddingHorizontal: 16, paddingVertical: 12 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 6 },
   titleBlock: { flex: 1, minWidth: 0 },
   name: { fontSize: 18, fontWeight: '700', textAlign: 'left' },
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: RADIUS.small,
     paddingHorizontal: 12,
     overflow: 'hidden',
   },

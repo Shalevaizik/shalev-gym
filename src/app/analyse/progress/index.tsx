@@ -8,7 +8,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { loadTraining } from '@/data/analysisRepo';
 import { exercisesDone } from '@/domain/progress';
 import { count, dateLocale, exerciseName, t } from '@/i18n/core';
-import { useTheme } from '@/ui/theme';
+import { RADIUS, useTheme } from '@/ui/theme';
 
 // Analyse → Progress: pick an exercise to see how it has improved.
 export default function ProgressList() {
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, flexGrow: 1 },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 10 },
   message: { fontSize: 16, textAlign: 'center', marginTop: 40 },
-  card: { borderWidth: 1, borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  card: { borderWidth: 1, borderRadius: RADIUS.tile, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex: { flex: 1 },
   name: { fontSize: 17, fontWeight: '700' },
   detail: { fontSize: 14, marginTop: 2 },

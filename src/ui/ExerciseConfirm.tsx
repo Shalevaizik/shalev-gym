@@ -10,7 +10,7 @@ import { muscleName } from '@/i18n/names';
 
 import { Button } from './Button';
 import { haptic } from './haptics';
-import { useTheme } from './theme';
+import { RADIUS, useTheme } from './theme';
 
 type Option = NewExercise & { key: string; note: string };
 
@@ -141,12 +141,12 @@ export function ExerciseConfirm({ parts, superset, busy, onConfirm, onRetry, onC
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 2, borderRadius: 18, padding: 16, gap: 14 },
+  card: { borderWidth: 2, borderRadius: RADIUS.tile, padding: 16, gap: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 20, fontWeight: '700' },
   part: { gap: 6 },
   partLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8 },
-  list: { borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
+  list: { borderWidth: 1, borderRadius: RADIUS.tile, overflow: 'hidden' },
   option: {
     minHeight: 56,
     flexDirection: 'row',

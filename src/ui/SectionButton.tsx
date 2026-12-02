@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { IconName } from './Button';
-import { FONT, useTheme } from './theme';
+import { FONT, RADIUS, useTheme } from './theme';
 
 type Props = {
   label: string;
@@ -54,10 +54,10 @@ export function SectionButton({ label, detail, icon, background, foreground, onP
 }
 
 const styles = StyleSheet.create({
-  clip: { borderRadius: 22, overflow: 'hidden' },
+  clip: { borderRadius: RADIUS.tile, overflow: 'hidden' },
   button: {
     minHeight: 112,
-    borderRadius: 22,
+    borderRadius: RADIUS.tile,
     borderWidth: 1,
     paddingHorizontal: 22,
     paddingVertical: 18,

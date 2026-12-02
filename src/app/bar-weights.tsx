@@ -8,7 +8,7 @@ import { listBarWeights, setBarWeight, type BarWeight } from '@/data/exerciseRep
 import { DEFAULT_BAR_KG, kindFor } from '@/domain/equipment';
 import { exerciseName, t } from '@/i18n/core';
 import { Button } from '@/ui/Button';
-import { useTheme } from '@/ui/theme';
+import { RADIUS, useTheme } from '@/ui/theme';
 
 // The bar weight each barbell exercise uses (requirement 17a), opened from the ☰ menu.
 export default function BarWeights() {
@@ -118,11 +118,11 @@ const styles = StyleSheet.create({
   intro: { fontSize: 15, lineHeight: 22 },
   message: { fontSize: 15, fontWeight: '600' },
   empty: { fontSize: 16, textAlign: 'center', marginTop: 30 },
-  card: { borderWidth: 1, borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  card: { borderWidth: 1, borderRadius: RADIUS.tile, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   flex: { flex: 1, minWidth: 140 },
   name: { fontSize: 17, fontWeight: '700' },
   note: { fontSize: 13, marginTop: 2 },
-  input: { width: 72, minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, fontSize: 17, textAlign: 'center' },
+  input: { width: 72, minHeight: 46, borderWidth: 1, borderRadius: RADIUS.small, paddingHorizontal: 10, fontSize: 17, textAlign: 'center' },
   unit: { fontSize: 15 },
   buttons: { flexDirection: 'row', gap: 6 },
 });

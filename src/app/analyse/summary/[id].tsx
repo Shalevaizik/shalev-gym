@@ -8,7 +8,7 @@ import { loadTraining } from '@/data/analysisRepo';
 import { summarizeWorkout, summaryText, type WorkoutSummary } from '@/domain/workoutSummary';
 import { count, exerciseName, t, titleText } from '@/i18n/core';
 import { Button } from '@/ui/Button';
-import { useTheme } from '@/ui/theme';
+import { RADIUS, useTheme } from '@/ui/theme';
 
 // One workout's summary (requirement 11), with a Share button.
 export default function SummaryScreen() {
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   when: { fontSize: 16, marginTop: -4 },
   count: { fontSize: 15, marginBottom: 6 },
   body: { fontSize: 16, textAlign: 'center' },
-  card: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12 },
+  card: { borderWidth: 1, borderRadius: RADIUS.tile, paddingHorizontal: 16, paddingVertical: 12 },
   name: { fontSize: 18, fontWeight: '700' },
   meta: { fontSize: 14, marginTop: 2, marginBottom: 6 },
   setRow: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },

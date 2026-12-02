@@ -7,7 +7,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { autoTitles, listWorkouts } from '@/data/workoutRepo';
 import { formatDayLabel, formatTime, groupByDay, type Workout } from '@/domain/workout';
 import { t, titleText } from '@/i18n/core';
-import { useTheme } from '@/ui/theme';
+import { RADIUS, useTheme } from '@/ui/theme';
 
 // Analyse → Workout summary: pick a workout (requirement 3c).
 export default function SummaryList() {
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   message: { fontSize: 16, textAlign: 'center', marginTop: 40 },
   day: { marginBottom: 22, gap: 10 },
   dayLabel: { fontSize: 15, fontWeight: '600' },
-  card: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, gap: 4 },
+  card: { borderWidth: 1, borderRadius: RADIUS.tile, paddingHorizontal: 16, paddingVertical: 14, gap: 4 },
   title: { fontSize: 18, fontWeight: '700' },
   detail: { fontSize: 15 },
   pressed: { opacity: 0.7 },

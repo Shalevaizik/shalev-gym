@@ -23,7 +23,6 @@ export default function WorkoutHome() {
   const [active, setActive] = useState<Workout | null | undefined>(undefined);
   const [starting, setStarting] = useState(false);
   const [smartNotice, setSmartNotice] = useState(false);
-  const [soon, setSoon] = useState<'eat' | 'challenge' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const userId = user?.id;
 
@@ -32,7 +31,6 @@ export default function WorkoutHome() {
       if (!userId) return;
       let cancelled = false;
       setSmartNotice(false);
-      setSoon(null);
       (async () => {
         try {
           await closeStaleWorkout(db, userId, new Date());
@@ -125,14 +123,7 @@ export default function WorkoutHome() {
       </View>
     </ScrollView>
     <View style={styles.bottom}>
-      {soon && (
-        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.textMuted }]}>
-          {soon === 'eat'
-            ? t('Eat is coming soon. Nutrition tracking will be added in a later version.')
-            : t('Challenges are coming in a later version: pick a workout you did and challenge a friend to beat it.')}
-        </Text>
-      )}
-      <TabBar current="workouts" onSoon={setSoon} />
+      <TabBar current="workouts" />
     </View>
     </View>
   );

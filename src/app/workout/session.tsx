@@ -36,7 +36,7 @@ import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { haptic } from '@/ui/haptics';
 import { MovementPicker } from '@/ui/MovementPicker';
-import { useTheme, type Theme } from '@/ui/theme';
+import { RADIUS, type Theme, useTheme } from '@/ui/theme';
 
 type DraftMovement = { key: string; name: string; amount: string; unit: AmountUnit; weight: string };
 
@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: 16, paddingBottom: 40, flexGrow: 1 },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 14 },
-  section: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 10 },
+  section: { borderWidth: 1, borderRadius: RADIUS.tile, padding: 14, gap: 10 },
   sectionTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 0.9 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   hint: { fontSize: 14 },

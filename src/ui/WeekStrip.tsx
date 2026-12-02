@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { WeekDay } from '@/domain/week';
 
-import { FONT, useTheme } from './theme';
+import { FONT, RADIUS, useTheme } from './theme';
 
 // The week of design D, Sunday to Saturday: trained days with a tick and the workout's type, rest
 // days with a moon, today outlined, and the days still to come faded.
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingVertical: 8,
-    borderRadius: 14,
+    borderRadius: RADIUS.small,
     borderWidth: 1.5,
     borderColor: 'transparent',
   },

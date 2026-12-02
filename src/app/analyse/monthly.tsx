@@ -14,7 +14,7 @@ import type { Sex } from '@/domain/profile';
 import { count, exerciseName, t } from '@/i18n/core';
 import { muscleName } from '@/i18n/names';
 import { BodyMap, levelColor } from '@/ui/BodyMap';
-import { useTheme, type Theme } from '@/ui/theme';
+import { RADIUS, type Theme, useTheme } from '@/ui/theme';
 
 const LEVEL_LABEL = Object.fromEntries(LEVELS.map((l) => [l.level, l.label]));
 
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   swatchLarge: { width: 20, height: 20, borderRadius: 5, borderWidth: StyleSheet.hairlineWidth },
   legendText: { fontSize: 14, fontWeight: '600' },
   legendDetail: { fontSize: 13 },
-  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
+  card: { borderWidth: 1, borderRadius: RADIUS.tile, padding: 16, gap: 8 },
   detailHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { fontSize: 18, fontWeight: '700' },
   levelText: { fontSize: 15, marginLeft: 'auto' },
