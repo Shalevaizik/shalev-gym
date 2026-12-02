@@ -702,8 +702,13 @@ export default function WorkoutScreen() {
   // smaller record button and tighter spacing; tall phones get a bigger one. While the keyboard is
   // open, the record button steps aside so the typing box stays above the keyboard.
 
+  // Inside the middle box: tighter when the box itself is small.
   const compact = height < 700 || (stageHeight > 0 && stageHeight < 340);
-  const gap = compact ? 10 : 14;
+  // Around the box: decided by the phone and the keyboard only, never by the box's own height. The
+  // box fills what this spacing leaves, so letting its height change the spacing made the screen
+  // switch back and forth many times a second (it shook while the keyboard was open).
+  const tight = height < 700 || keyboardOpen;
+  const gap = tight ? 10 : 14;
   // About 270 points of the box go to the exercise name, hints and spacing; the record button gets
   // the rest, between 64 (smallest phones) and 116 (tall phones).
   const micSize = stageHeight > 0 ? Math.round(Math.max(64, Math.min(116, (stageHeight - 270) / 1.25))) : 96;
@@ -1051,12 +1056,12 @@ export default function WorkoutScreen() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.flex}>
       <Glow left={10} top={height * 0.28} opacity={0.14} />
-      <View style={[styles.live, { gap, paddingVertical: compact ? 10 : 14 }]}>
+      <View style={[styles.live, { gap, paddingVertical: tight ? 10 : 14 }]}>
         <View style={styles.topBar}>
           <View style={styles.flex}>
             <Text
               accessibilityLabel={t('Elapsed time {time}', { time: formatDuration(durationMs(workout, now)) })}
-              style={[styles.clock, compact && styles.clockCompact, { color: theme.text }]}>
+              style={[styles.clock, tight && styles.clockCompact, { color: theme.text }]}>
               {formatClock(durationMs(workout, now))}
             </Text>
             <Text numberOfLines={1} style={[styles.date, { color: theme.textMuted }]}>
@@ -1147,7 +1152,7 @@ export default function WorkoutScreen() {
 
         {!keyboardOpen &&
           (confirmingEnd ? (
-            <View style={[styles.endBox, { borderColor: theme.border, backgroundColor: theme.surface, gap: compact ? 8 : 10 }]}>
+            <View style={[styles.endBox, { borderColor: theme.border, backgroundColor: theme.surface, gap: tight ? 8 : 10 }]}>
               <Text style={[styles.confirmText, { color: theme.text }]}>{t('End this workout?')}</Text>
               <Text style={[styles.confirmNote, { color: theme.textMuted }]}>
                 {t('{exercises}, {sets} in {time}.', {

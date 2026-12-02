@@ -19,6 +19,8 @@ Both bugs below are planned for version 1.4.0 (Shalev, 2026-12-01).
 
 ## Fixed, waiting for the next build
 
+- 2026-12-02: During a workout, the screen shook while typing an exercise (keyboard open), and stopped once the keyboard closed. The spacing around the middle box depended on the box's own height: with the keyboard open the box was just at the size where the spacing changed, which made the box bigger, which changed the spacing back, many times a second. Fixed 2026-12-02: the spacing around the box now depends only on the phone's size and whether the keyboard is open. (Checked in code; check it on the phone after the next update.)
+
 - 2026-12-02: A drop set wasn't recorded well. Example: 30 kg × 12 reps, then straight down to 15 kg × 8 reps with no rest. The app saved two ordinary sets, couldn't show which one was the drop, and put a "drop set" label on the whole exercise. Fixed 2026-12-02 (for 1.4.0):
   - Each drop is now marked on its own set, as a drop of the set before it. Drops can follow each other (30 → 15 → 10).
   - Each drop still counts as a set, also toward the weekly sets goal: it's extra work at a lower weight (Shalev's choice).
