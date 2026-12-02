@@ -47,7 +47,8 @@ export function Chip({ label, onPress, icon, selected, disabled, accessibilityLa
 const styles = StyleSheet.create({
   clip: { borderRadius: 999, overflow: 'hidden' },
   chip: {
-    minHeight: 40,
+    // 44 points: the smallest comfortable touch target (design v2).
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

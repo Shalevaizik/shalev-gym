@@ -408,7 +408,10 @@ export default function SessionScreen() {
                 )}
               </Text>
             ) : (
-              field('How long it took', minutes, setMinutes, 'min')
+              <>
+                {field('Finish time', minutes, setMinutes, 'min')}
+                <Text style={[styles.hint, { color: theme.textMuted }]}>How long the whole session took.</Text>
+              </>
             )}
           </Section>
 
@@ -484,11 +487,11 @@ const styles = StyleSheet.create({
   field: { flexGrow: 1, flexBasis: 90, gap: 4 },
   fieldLabel: { fontSize: 13, fontWeight: '600' },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, fontSize: 16 },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: RADIUS.small, paddingHorizontal: 12, fontSize: 16 },
   nameInput: { fontWeight: '600' },
   amount: { width: 84 },
   unit: { fontSize: 15, minWidth: 24 },
-  movement: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 8 },
+  movement: { borderWidth: 1, borderRadius: RADIUS.small, padding: 10, gap: 8 },
   movementHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   index: { width: 18, fontSize: 15, fontWeight: '700', textAlign: 'center' },
   remove: { padding: 2 },
