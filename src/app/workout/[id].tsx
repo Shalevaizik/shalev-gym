@@ -49,7 +49,10 @@ import {
   type ParsedSet,
   type Technique,
 } from '@/domain/exerciseLog';
+import { bestRepsAt, recordSets, recordsOf, type ExerciseRecords, type RecordKind } from '@/domain/records';
+import { daysSince } from '@/domain/recovery';
 import { adjustRest, restState } from '@/domain/rest';
+import { setLoadKg } from '@/domain/training';
 import { parseSetLog } from '@/domain/setLog';
 import { restFor, saveRestFor } from '@/data/restPrefs';
 import {
@@ -188,6 +191,19 @@ export default function WorkoutScreen() {
     };
   }, [db, userId, targetId, targetName, targetEquipment]);
   const usualKg = usual?.exerciseId === targetId ? usual.kg : null;
+
+  // Personal records of the exercise in progress, from the finished workouts before this one
+  // (IDEAS 2026-12-01, option B: a PR tile at the end of the set row, with "Last time").
+  const records = useMemo(() => (targetName ? recordsOf(targetName, past) : null), [targetName, past]);
+  const todaysRecords = useMemo(() => (target ? recordSets(target, past) : new Map<string, RecordKind>()), [target, past]);
+  // A short "New PR" moment: an extra buzz when the newest set breaks a record.
+  const newestSet = target?.sets.at(-1)?.id ?? null;
+  const announced = useRef<string | null>(null);
+  useEffect(() => {
+    if (!newestSet || announced.current === newestSet) return;
+    announced.current = newestSet;
+    if (todaysRecords.has(newestSet)) setTimeout(() => haptic.press(), 250);
+  }, [newestSet, todaysRecords]);
 
   // When the last set of this workout ended: the rest timer runs from it.
   const lastSetEnd = useMemo(
@@ -699,6 +715,7 @@ export default function WorkoutScreen() {
                 <ExerciseCard
                   key={exercise.id}
                   exercise={exercise}
+                  records={recordSets(exercise, past.filter((w) => w.startedAt < workout.startedAt))}
                   inSuperset={
                     exercise.supersetGroup !== null &&
                     (exercises[index - 1]?.supersetGroup === exercise.supersetGroup ||
@@ -984,9 +1001,12 @@ export default function WorkoutScreen() {
             theme={theme}
           />
         ))}
+        {active.length === 1 && records && <LastTime now={now} records={records} theme={theme} />}
         {active.length === 1 && !keyboardOpen && (
           <SetRow
             exercise={target}
+            records={records}
+            todaysRecords={todaysRecords}
             onAdd={() => {
               haptic.select();
               if (speech.listening) speech.cancel();
@@ -1406,7 +1426,19 @@ export default function WorkoutScreen() {
 // newest set and the "next" tile stay in view on the right, older ones slide off to the left, so the
 // screen never grows however many sets are done. Tapping the "next" tile adds a set by hand. Every
 // set is in the session log (the Exercises button), the one way into it.
-function SetRow({ exercise, onAdd, theme }: { exercise: LoggedExercise; onAdd: () => void; theme: Theme }) {
+function SetRow({
+  exercise,
+  onAdd,
+  records,
+  todaysRecords,
+  theme,
+}: {
+  exercise: LoggedExercise;
+  onAdd: () => void;
+  records: ExerciseRecords | null;
+  todaysRecords: Map<string, RecordKind>;
+  theme: Theme;
+}) {
   const row = useRef<ComponentRef<typeof ScrollView>>(null);
   const trim = (n: number) => String(Math.round(n * 10) / 10);
   const tile = (set: LoggedSet) =>
@@ -1444,8 +1476,9 @@ function SetRow({ exercise, onAdd, theme }: { exercise: LoggedExercise; onAdd: (
               styles.setTile,
               { backgroundColor: index === total - 1 ? theme.surfaceStrong : theme.surface, borderColor: index === total - 1 ? theme.border : 'transparent' },
             ]}>
-            <Text style={[styles.setTileLabel, { color: set.drop ? theme.accent : index === total - 1 ? theme.text : theme.textMuted }]}>
+            <Text style={[styles.setTileLabel, { color: set.drop || todaysRecords.has(set.id) ? theme.accent : index === total - 1 ? theme.text : theme.textMuted }]}>
               {set.drop ? `↓ ${t('DROP')}` : t('SET {n}', { n: index + 1 })}
+              {todaysRecords.has(set.id) && <Ionicons color={theme.accent} name="trophy" size={10} />}
             </Text>
             <Text numberOfLines={1} style={[styles.setTileValue, { color: theme.text }]}>
               {tile(set)}
@@ -1464,8 +1497,88 @@ function SetRow({ exercise, onAdd, theme }: { exercise: LoggedExercise; onAdd: (
             <Ionicons color={theme.accent} name="add" size={14} /> {t('next')}
           </Text>
         </Pressable>
+        <PrTile exercise={exercise} records={records} theme={theme} todaysRecords={todaysRecords} />
       </ScrollView>
     </View>
+  );
+}
+
+// The PR tile at the end of the set row (IDEAS 2026-12-01, option B): the weight PR, and under it
+// the most reps ever at the weight in use now. When a set today beats a record it turns lime:
+// "NEW PR · weight" or "NEW PR · reps". Nothing the first time an exercise is done.
+function PrTile({
+  exercise,
+  records,
+  todaysRecords,
+  theme,
+}: {
+  exercise: LoggedExercise;
+  records: ExerciseRecords | null;
+  todaysRecords: Map<string, RecordKind>;
+  theme: Theme;
+}) {
+  if (!records || (!records.weight && records.seconds === null && records.repsNoLoad === null && records.repsAt.size === 0)) return null;
+  const trim = (n: number) => String(Math.round(n * 10) / 10);
+  const newest = [...todaysRecords.values()].at(-1) ?? null;
+  // The weight in use now: today's last set, or last time's top set.
+  const current = exercise.sets.filter((s) => !s.drop).at(-1) ?? records.last?.set ?? null;
+  const currentLoad = current ? setLoadKg(current, exercise, null) : null;
+  const repsHere = current ? bestRepsAt(records, currentLoad) : null;
+
+  let main: string;
+  let sub: string | null = null;
+  if (records.seconds !== null && exercise.measure === 'time') main = formatDurationS(records.seconds);
+  else if (records.weight) {
+    main = `${trim(records.weight.set.weight ?? 0)} ×${records.weight.set.reps ?? '–'}`;
+    if (current?.weight != null && repsHere !== null && currentLoad !== records.weight.loadKg) sub = t('at {w}: ×{reps}', { w: trim(current.weight), reps: repsHere });
+  } else main = `×${records.repsNoLoad ?? 0}`;
+
+  const fresh = newest !== null;
+  return (
+    <View
+      accessibilityLabel={
+        fresh
+          ? t('New personal record: {kind}', { kind: t(newest) })
+          : t('Personal record {pr}', { pr: main }) + (sub ? `, ${sub}` : '')
+      }
+      accessible
+      style={[styles.setTile, styles.prTile, fresh ? { backgroundColor: theme.accent, borderColor: theme.accent } : { borderColor: theme.accent, backgroundColor: theme.accentSoft }]}>
+      <Text style={[styles.setTileLabel, { color: fresh ? theme.onAccent : theme.accent }]}>
+        <Ionicons color={fresh ? theme.onAccent : theme.accent} name="trophy" size={10} /> {fresh ? t('NEW PR') : t('PR')}
+      </Text>
+      <Text numberOfLines={1} style={[styles.setTileValue, { color: fresh ? theme.onAccent : theme.text }]}>
+        {fresh ? t(newest) : main}
+      </Text>
+      {!fresh && sub && (
+        <Text numberOfLines={1} style={[styles.prSub, { color: theme.textMuted }]}>
+          {sub}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+// "Last time 27.5 ×8 · 3 days ago" under the exercise, often more useful than the PR for picking
+// today's working weight. "First time" for an exercise with no history.
+function LastTime({ records, now, theme }: { records: ExerciseRecords; now: Date; theme: Theme }) {
+  const last = records.last;
+  if (!last) {
+    return <Text style={[styles.lastTime, { color: theme.textMuted }]}>{t('First time')}</Text>;
+  }
+  const trim = (n: number) => String(Math.round(n * 10) / 10);
+  const set = last.set;
+  const what =
+    set.durationS != null
+      ? formatDurationS(set.durationS)
+      : set.weight === null
+        ? `×${set.reps ?? '–'}`
+        : `${trim(set.weight)} ×${set.reps ?? '–'}`;
+  const days = daysSince(new Date(last.date), now);
+  const when = days === 0 ? t('today') : days === 1 ? t('yesterday') : t('{n} days ago', { n: days });
+  return (
+    <Text style={[styles.lastTime, { color: theme.textMuted }]}>
+      {t('Last time')} <Text style={{ color: theme.text, fontWeight: '700' }}>{what}</Text> · {when}
+    </Text>
   );
 }
 
@@ -1603,6 +1716,9 @@ const styles = StyleSheet.create({
   setRowContent: { gap: 6, paddingRight: 2 },
   setTile: { width: 62, paddingVertical: 8, borderRadius: RADIUS.small, borderWidth: 1, alignItems: 'center' },
   setTileNext: { borderStyle: 'dashed', borderWidth: 1.5 },
+  prTile: { width: 78, borderWidth: 1.5 },
+  prSub: { fontSize: 9, marginTop: 1 },
+  lastTime: { fontSize: 13, textAlign: 'left', marginTop: -4 },
   setTileLabel: { fontSize: 10, fontWeight: '700' },
   setTileValue: { fontSize: 15, fontFamily: FONT.display, marginTop: 2 },
   clockCompact: { fontSize: 24 },

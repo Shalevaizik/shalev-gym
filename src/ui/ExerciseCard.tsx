@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { equipmentLabel, formatSetFor } from '@/domain/equipment';
 import { kindOf, type LoggedExercise } from '@/domain/exerciseLog';
+import type { RecordKind } from '@/domain/records';
 import { describeMovement, describeStructure, KIND_LABEL } from '@/domain/session';
 import { formatTime } from '@/domain/workout';
 import { count, exerciseName, t } from '@/i18n/core';
@@ -16,9 +17,13 @@ type Props = {
   onEdit: () => void;
   // Shown while the workout is in progress, to add more sets to a finished exercise.
   onResume?: () => void;
+  // Sets that broke a personal record, by set id (IDEAS 2026-12-01: marked in the session log too).
+  records?: Map<string, RecordKind>;
 };
 
-export function ExerciseCard({ exercise, inSuperset, onEdit, onResume }: Props) {
+const RECORD_LABEL: Record<RecordKind, string> = { weight: 'Weight PR', reps: 'Reps PR', time: 'Time PR' };
+
+export function ExerciseCard({ exercise, inSuperset, onEdit, onResume, records }: Props) {
   const theme = useTheme();
   const sets = exercise.sets.length;
   const cardio = exercise.equipment === 'cardio';
@@ -77,6 +82,12 @@ export function ExerciseCard({ exercise, inSuperset, onEdit, onResume }: Props) 
           <Text style={[styles.setText, { color: theme.text }]}>
             {exercise.session ? t('Time: {time}', { time: formatSetFor(set, kindOf(exercise)) }) : formatSetFor(set, kindOf(exercise))}
           </Text>
+          {records?.has(set.id) && (
+            <View accessibilityLabel={t(RECORD_LABEL[records.get(set.id)!])} accessible style={[styles.record, { borderColor: theme.accent }]}>
+              <Ionicons color={theme.accent} name="trophy" size={12} />
+              <Text style={[styles.recordText, { color: theme.accent }]}>{t('PR')}</Text>
+            </View>
+          )}
           {set.endedAt && (
             <Text
               accessibilityLabel={t('About {time}', { time: formatTime(set.endedAt) })}
@@ -96,6 +107,8 @@ function capitalize(text: string): string {
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: RADIUS.tile, paddingHorizontal: 16, paddingVertical: 12 },
+  record: { flexDirection: 'row', alignItems: 'center', gap: 3, borderWidth: 1, borderRadius: RADIUS.pill, paddingHorizontal: 6, paddingVertical: 1 },
+  recordText: { fontSize: 11, fontWeight: '700' },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 6 },
   titleBlock: { flex: 1, minWidth: 0 },
   name: { fontSize: 18, fontWeight: '700', textAlign: 'left' },

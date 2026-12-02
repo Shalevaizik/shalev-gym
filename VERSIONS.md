@@ -8,11 +8,17 @@ Bugs are collected in [BUGS.md](BUGS.md). When a version is built, the bugs fixe
 
 The version number lives in `app.json` (`expo.version`) and is shown by the phone in the app's settings. Each finished version also gets a label (tag) on GitHub, e.g. `v1.2.0`, so it can always be found and opened again. Android's internal build number (`versionCode`) is separate and goes up automatically with each production build.
 
-## 1.4.0: next
+## 1.5.0: next
 
-In progress. Planned: the open bugs in BUGS.md (the Start button covering the week strip, and changing equipment before the first set), the PR tile with "Last time" on the workout screen (IDEAS.md, 2026-12-01), the simpler screens and navigation (IDEAS.md, 2026-11-30), the design session's choices (design canvas: https://claude.ai/artifact/MiQ1ZUC1waYJpFzef6hUi5) and requirement 25 (the anatomical body map with detailed muscles). Where the 2026-11-30 list and the design canvas approved on 2026-12-01 differ (the workout screen's buttons), the canvas wins. 1.4.0 is a new build (version 1.4.0 in `app.json`), not an automatic update to 1.3.0 (Shalev, 2026-12-02).
+Nothing planned yet.
 
-Done so far:
+## 1.4.0: built 2026-12-02
+
+Started 2026-11-26, built for Android on 2026-12-02 (EAS preview build). GitHub label `v1.4.0`. A new install: this is version 1.4.0, so it no longer takes the 1.3.0 automatic updates (Shalev chose a build over an automatic update, 2026-12-02).
+
+The design session (design canvas, row "v2 · lime + violet, review fixes": https://claude.ai/artifact/MiQ1ZUC1waYJpFzef6hUi5), requirement 25 (the anatomical body map with detailed muscles), the simpler screens and navigation (IDEAS.md, 2026-11-30) and the PR tile with "Last time" (IDEAS.md, 2026-12-01). Where the 2026-11-30 list and the design canvas approved on 2026-12-01 differ (the workout screen's buttons), the canvas won.
+
+What's in it:
 
 - Design D, dark only (2026-11-28): every screen uses the new theme (near-black, lime accent, milky glass tiles, Space Grotesk headings). The start screen shows this week's ring (workouts of 4, sets of 80) and the Sunday to Saturday week, a full-width "Start a new workout" button and a tab bar (Home, Workouts, Analyse, Eat and Challenge coming soon). The workout screen shows the current exercise's sets as a row of tiles that scrolls sideways. The weekly goals (4 workouts, 80 sets) are fixed until a goal setting exists.
 - Design v2, step 1: colours and styles (2026-12-02): lime for actions, violet for information, coral-red only for warnings; tiles on fixed dark steps (background, tile, raised, border); one status scale (grey neglected, violet maintaining, lime growing, coral-red overtrained); three roundings (12 small, 22 tiles, pills for main buttons). The tab bar is Home, Workouts and Analyse: the "coming soon" Eat and Challenge tabs are hidden until they exist.
@@ -23,9 +29,27 @@ Done so far:
 - Requirement 25, part 2: detailed muscles (2026-12-02). The app counts 20 muscles on their own (traps, lats, upper and lower back; front, side and rear delts; chest; biceps, brachialis, triceps, forearms; abs, obliques; glutes, quads, hamstrings, adductors, calves, tibialis), from a main muscle and helper muscles for every strength exercise in the catalog, each with its own weekly target (big, medium, small muscles). They roll up into six groups (Back, Shoulders, Chest, Arms, Core, Legs); titles, the monthly list and its advice stay at group level. On the body every muscle has its own colour; a tap on the body selects the nearest muscle’s group (small muscles are too small for a finger), and the list opens the group’s muscles, each with its numbers and target.
 - Recovery view (2026-12-02), Analyse → Recovery: the body coloured by how recently each muscle was trained (lime fresh, violet recovering, coral-red just trained), fresh groups and the last workout as big numbers, each group’s and muscle’s “ready Sunday”, and Start a new workout with the fresh groups. A muscle counts as trained from two sets’ worth of work; big muscles take 72 hours, the others 48. It informs; it never blocks.
 - HIIT and CrossFit screen (2026-12-02): "Finish time" instead of "How long it took"; every chip in the app is at least 44 points tall; inputs use the small rounding.
+- Simpler screens (2026-12-02, IDEAS 2026-11-30): "Start a new workout" on Home starts the workout in one tap; the ☰ menu is gone, profile and settings open from a small round avatar on Home; the profile reminder is one slim line. On the workout screen, typing hides behind a keyboard button, tapping the "next" set tile opens a number pad (filled in from the last set, with a decimal point), "Set 7 saved" shows for 5 seconds, the hints show only while warming up, and the "All sets" link is gone (the Exercises button is the one way into the session log).
+- The weekly ring (Shalev, 2026-12-02): the outer ring fills one seventh per workout this week, with the number in the middle; the inner ring splits the week's training time between weights (lime) and cardio (violet, HIIT and CrossFit included), measured in minutes. The fixed weekly goals (4 workouts, 80 sets) are gone.
+- Personal records (IDEAS 2026-12-01, option B): a PR tile at the end of the set row with the weight PR and the most reps at the weight in use; "NEW PR · weight" or "· reps" with a short buzz when a set beats it; "Last time 27.5 ×8 · 3 days ago" under the exercise name; record sets marked 🏆 PR in the session log and on a finished workout.
 - Expo packages updated to the latest SDK 58 patches (expo, expo-router, @expo/metro-runtime).
 - Still English only; the new text has no Hebrew yet (Hebrew is for a later version).
 
+Bugs fixed:
+
+- 2026-11-30: On the start screen, the floating "Start a new workout" button covers the week strip ("This week" and the days) on a phone-sized screen. Seen in the 1.4.0 design (Design D) during the UX review. Fix: leave room under the last card for the button and the tab bar, so the week is fully visible above them. Fixed 2026-12-02: the list above the button now always takes only the space left above the button and the tab bar. (Checked in code; check it on the phone after the next build.)
+
+- 2026-12-01: Can't change an exercise's equipment (e.g. dumbbells → machine) before logging its first set. The Edit exercise screen opens, but Save refuses with "Add at least one set, or delete the exercise." (`src/app/exercise/[id].tsx`). Fixed 2026-12-02: while the exercise is the one in progress it can be saved with no sets, so its equipment, name or bar can be corrected right after it starts. A finished exercise with no sets still asks to add a set or delete it.
+
+- 2026-12-02: During a workout, the screen shook while typing an exercise (keyboard open), and stopped once the keyboard closed. The spacing around the middle box depended on the box's own height: with the keyboard open the box was just at the size where the spacing changed, which made the box bigger, which changed the spacing back, many times a second. Fixed 2026-12-02: the spacing around the box now depends only on the phone's size and whether the keyboard is open. (Checked in code; check it on the phone after the next update.)
+
+- 2026-12-02: A drop set wasn't recorded well. Example: 30 kg × 12 reps, then straight down to 15 kg × 8 reps with no rest. The app saved two ordinary sets, couldn't show which one was the drop, and put a "drop set" label on the whole exercise. Fixed 2026-12-02 (for 1.4.0):
+  - Each drop is now marked on its own set, as a drop of the set before it. Drops can follow each other (30 → 15 → 10).
+  - Each drop still counts as a set, also toward the weekly sets goal: it's extra work at a lower weight (Shalev's choice).
+  - By voice or typed: "drop 15 kg 8" (or "drop 15 8", "drop to 15 for 8") right after a set. All at once also works: "30 kg 12 drop 15 kg 8 drop 10 kg 6", or "drop set 30 kg 12 15 kg 8".
+  - The workout screen shows a drop's tile as "↓ DROP", and the Session log, history and summaries show "↓ Drop · 15 kg × 8 reps". "Same again" repeats the whole set with its drops ("30×12 → 15×8"). A drop's lower weight no longer asks "did you mean…?".
+  - The Edit exercise screen has a **Drop** switch on every set after the first, to mark or unmark a drop by hand.
+  - Workouts saved before this keep their sets as they were (no drops marked).
 
 ## 1.3.0: built 2026-11-26
 

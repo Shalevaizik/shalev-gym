@@ -1,12 +1,15 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { loadTraining } from '@/data/analysisRepo';
 import { listExercises, resumeExercise } from '@/data/exerciseRepo';
 import { deleteWorkout, getWorkout } from '@/data/workoutRepo';
 import type { LoggedExercise } from '@/domain/exerciseLog';
+import { recordSets } from '@/domain/records';
+import type { TrainingWorkout } from '@/domain/training';
 import type { Workout } from '@/domain/workout';
 import { workoutTitle } from '@/domain/workoutTitle';
 import { count, t, titleText } from '@/i18n/core';
@@ -24,6 +27,7 @@ export default function SessionLog() {
   const theme = useTheme();
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [exercises, setExercises] = useState<LoggedExercise[] | null>(null);
+  const [history, setHistory] = useState<TrainingWorkout[]>([]);
   const [busy, setBusy] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,11 +37,12 @@ export default function SessionLog() {
     useCallback(() => {
       if (!userId) return;
       let cancelled = false;
-      Promise.all([getWorkout(db, userId, id), listExercises(db, userId, id)])
-        .then(([loadedWorkout, loaded]) => {
+      Promise.all([getWorkout(db, userId, id), listExercises(db, userId, id), loadTraining(db, userId)])
+        .then(([loadedWorkout, loaded, training]) => {
           if (cancelled) return;
           setWorkout(loadedWorkout);
           setExercises(loaded);
+          setHistory(training);
         })
         .catch(() => {
           if (!cancelled) setError(t('This workout could not be loaded.'));
@@ -50,6 +55,11 @@ export default function SessionLog() {
 
   const inProgress = workout?.endedAt === null;
   const list = exercises ?? [];
+  // Personal records are against the finished workouts before this one.
+  const records = useMemo(() => {
+    const before = history.filter((w) => w.id !== id && w.endedAt !== null && workout && w.startedAt < workout.startedAt);
+    return new Map((exercises ?? []).map((e) => [e.id, recordSets(e, before)]));
+  }, [history, id, exercises, workout]);
   const sets = list.reduce((n, e) => n + e.sets.length, 0);
   const title = titleText(workoutTitle(list.map((e) => ({ name: e.name, muscle: e.muscle, sets: e.sets.length }))));
 
@@ -117,6 +127,7 @@ export default function SessionLog() {
                   : router.push({ pathname: '/exercise/[id]', params: { id: exercise.id } })
               }
               onResume={inProgress && exercise.finishedAt !== null && !exercise.session && !busy ? () => resume(exercise) : undefined}
+              records={records.get(exercise.id)}
             />
           </View>
         ))}
