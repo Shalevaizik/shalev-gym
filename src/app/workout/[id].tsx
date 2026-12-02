@@ -47,7 +47,9 @@ import {
   type ParsedSet,
   type Technique,
 } from '@/domain/exerciseLog';
+import { adjustRest, restState } from '@/domain/rest';
 import { parseSetLog } from '@/domain/setLog';
+import { restFor, saveRestFor } from '@/data/restPrefs';
 import {
   durationMs,
   formatClock,
@@ -60,13 +62,14 @@ import { workoutTitle } from '@/domain/workoutTitle';
 import { isSessionName, routineSaid, sessionTrigger, type Routine, type SessionKind, type Structure } from '@/domain/session';
 import { count, exerciseName, t, titleText } from '@/i18n/core';
 import { muscleName } from '@/i18n/names';
-import { Button } from '@/ui/Button';
+import { Button, type IconName } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { ExerciseCard } from '@/ui/ExerciseCard';
 import { ExerciseConfirm } from '@/ui/ExerciseConfirm';
 import { haptic } from '@/ui/haptics';
 import { MicButton } from '@/ui/MicButton';
 import { Glow } from '@/ui/Glow';
+import { RestTimer } from '@/ui/RestTimer';
 import { FONT, RADIUS, type Theme, useTheme } from '@/ui/theme';
 import { useSpeechToText } from '@/voice/useSpeechToText';
 
@@ -136,6 +139,11 @@ export default function WorkoutScreen() {
   const [titleDraft, setTitleDraft] = useState('');
   // The exercise box's height on this phone, so the record button can take what's left.
   const [stageHeight, setStageHeight] = useState(0);
+  // The rest timer (design v2): this exercise's rest after a −15 s / +15 s change, and the rest the
+  // trainer skipped (by the end time of the set it follows), so the ring stays hidden until the next set.
+  const [restChange, setRestChange] = useState<{ name: string; seconds: number } | null>(null);
+  const [skippedRest, setSkippedRest] = useState<string | null>(null);
+  const restNotified = useRef<string | null>(null);
   const userId = user?.id;
   const inProgress = workout?.endedAt === null;
 
@@ -171,6 +179,42 @@ export default function WorkoutScreen() {
     };
   }, [db, userId, targetId, targetName, targetEquipment]);
   const usualKg = usual?.exerciseId === targetId ? usual.kg : null;
+
+  // When the last set of this workout ended: the rest timer runs from it.
+  const lastSetEnd = useMemo(
+    () =>
+      exercises
+        .flatMap((e) => e.sets.map((s) => s.endedAt))
+        .filter((time): time is string => time !== null)
+        .sort()
+        .at(-1) ?? null,
+    [exercises],
+  );
+  const restTargetS = targetName
+    ? restChange?.name === targetName
+      ? restChange.seconds
+      : restFor(targetName)
+    : 0;
+  const rest =
+    inProgress && targetName && lastSetEnd && skippedRest !== lastSetEnd && (target?.sets.length ?? 0) > 0
+      ? restState(now.getTime() - new Date(lastSetEnd).getTime(), restTargetS)
+      : null;
+
+  // One short buzz when the rest is over; no repeats, no red (resting longer is often on purpose).
+  const restReady = rest?.phase === 'ready';
+  useEffect(() => {
+    if (!restReady || !lastSetEnd || restNotified.current === lastSetEnd) return;
+    restNotified.current = lastSetEnd;
+    // Only for a rest that ended just now, not for one long over when the screen opened.
+    if (rest && rest.phase === 'ready' && rest.overS <= 2) haptic.success();
+  }, [restReady, lastSetEnd, rest]);
+
+  function changeRest(deltaS: number) {
+    if (!targetName) return;
+    const seconds = adjustRest(restTargetS, deltaS);
+    setRestChange({ name: targetName, seconds });
+    saveRestFor(targetName, seconds);
+  }
 
   const refresh = useCallback(async () => {
     if (!userId) return;
@@ -703,12 +747,10 @@ export default function WorkoutScreen() {
   // the rest, between 64 (smallest phones) and 116 (tall phones).
   const micSize = stageHeight > 0 ? Math.round(Math.max(64, Math.min(116, (stageHeight - 270) / 1.25))) : 96;
   const shownNotice: Notice | null = notice ?? (speech.error ? { tone: 'error', text: speech.error } : null);
-  const lastSetEnd = exercises
-    .flatMap((e) => e.sets.map((s) => s.endedAt))
-    .filter((time): time is string => time !== null)
-    .sort()
-    .at(-1);
   const latest = lastLogged(exercises);
+  // The rest ring gets what's left of the exercise box once the name and set row are in, so it
+  // shrinks on small phones; its buttons and spacing take about 60 points under it.
+  const ringSize = stageHeight > 0 ? Math.round(Math.max(104, Math.min(196, stageHeight - 300))) : 170;
   const suggestions = mode === 'choose' && typed.trim().length >= 2 ? searchExercises(typed, history).slice(0, compact ? 3 : 4) : [];
   // Requirement 16: what usually comes next on a day like this one.
   const next =
@@ -896,18 +938,6 @@ export default function WorkoutScreen() {
           <Text style={[styles.eyebrow, { color: theme.accent }]}>
             {active.length > 1 ? t('SUPERSET IN PROGRESS') : t('NOW TRAINING')}
           </Text>
-          {lastSetEnd && (
-            <View
-              accessibilityLabel={t('Resting for {time}', {
-                time: formatDuration(now.getTime() - new Date(lastSetEnd).getTime()),
-              })}
-              style={[styles.rest, { backgroundColor: theme.accentSoft }]}>
-              <Ionicons color={theme.accent} name="timer-outline" size={15} />
-              <Text style={[styles.restText, { color: theme.text }]}>
-                {t('Rest {time}', { time: formatClock(Math.max(0, now.getTime() - new Date(lastSetEnd).getTime())) })}
-              </Text>
-            </View>
-          )}
         </View>
         {active.map((exercise, index) => (
           <CurrentExercise
@@ -930,26 +960,30 @@ export default function WorkoutScreen() {
         {active.length === 1 && target.sets.length > 0 && !keyboardOpen && (
           <SetRow exercise={target} onAll={openLog} theme={theme} />
         )}
-        {showMic && !doubt && (
+        {/* The middle of the box (design v2): the big listening mic while recording, the rest ring
+            between sets, otherwise a short hint. Record set itself is the lime button at the bottom. */}
+        {showMic && !doubt && speech.listening && (
           <MicButton
             busy={saving}
-            label={
-              speech.listening
-                ? t('Tap when done')
-                : active.length > 1
-                  ? t('Record set · {name}', { name: exerciseName(target.name) })
-                  : cardio
-                    ? t('Record time')
-                    : t('Record set')
-            }
+            label={t('Tap when done')}
             level={speech.level}
-            listening={speech.listening}
+            listening
             onPress={toggleMic}
             size={micSize}
           />
         )}
+        {!doubt && !speech.listening && rest && !keyboardOpen && (
+          <RestTimer
+            onAdjust={changeRest}
+            onSkip={() => setSkippedRest(lastSetEnd)}
+            size={ringSize}
+            state={rest}
+            targetS={restTargetS}
+          />
+        )}
         {!doubt &&
           (transcript ||
+            (!rest &&
             hint(
               target.sets.length > 0
                 ? cardio
@@ -962,7 +996,7 @@ export default function WorkoutScreen() {
                   : target.equipment
                     ? `${cardio ? '' : t('After your set, tap and say it.') + ' '}${equipmentHint(target.equipment)}`
                     : t('After your set, tap and say it, like “80 kg 10 reps”.'),
-            ))}
+            )))}
         {doubt && doubt.exercise.id === target.id && (
           <View
             accessibilityLiveRegion="polite"
@@ -1015,24 +1049,112 @@ export default function WorkoutScreen() {
     );
   }
 
-  // "Same again" and "Undo" are used after almost every set, so they sit outside the exercise box
-  // and are always visible, whatever the phone's size.
-  const quickActions = mode === 'sets' && target && !doubt && !keyboardOpen && (previous || lastLogged(active)) && (
-    <View style={[styles.chips, styles.centerChips]}>
-      {previous && (
-        <Chip
-          accessibilityLabel={t('Log the same set again: {set}', { set: formatSetFor(previous, kindOf(target)) })}
-          disabled={saving || speech.listening}
-          icon="repeat"
-          label={t('Same again · {set}', { set: shortSetFor(previous, kindOf(target)) })}
-          onPress={() => addSets(target, [previous], null, new Date())}
-        />
-      )}
-      {lastLogged(active) && (
-        <Chip disabled={saving || speech.listening} icon="arrow-undo" label={t('Undo last set')} onPress={undo} />
-      )}
+  // Design v2, bottom of the screen: Same again · Undo · Next exercise in one row (used after almost
+  // every set, so always visible), and under it the big lime Record set button, where the thumb is.
+  const busyOrListening = saving || speech.listening;
+  const quickActions = mode === 'sets' && target && !doubt && !keyboardOpen && !confirmingEnd && (
+    <View style={styles.actionRow}>
+      <ActionPill
+        accessibilityLabel={previous ? t('Log the same set again: {set}', { set: formatSetFor(previous, kindOf(target)) }) : undefined}
+        disabled={busyOrListening || !previous}
+        grow={1}
+        icon="repeat"
+        label={t('Same again')}
+        onPress={() => previous && addSets(target, [previous], null, new Date())}
+        theme={theme}
+      />
+      <ActionPill
+        disabled={busyOrListening || !lastLogged(active)}
+        icon="arrow-undo"
+        label={t('Undo')}
+        onPress={undo}
+        theme={theme}
+      />
+      <ActionPill
+        disabled={busyOrListening}
+        grow={1.2}
+        iconAfter="arrow-forward"
+        label={t('Next exercise')}
+        onPress={nextExercise}
+        theme={theme}
+      />
     </View>
   );
+
+  const recordButton = mode === 'sets' && target && !doubt && !keyboardOpen && !confirmingEnd && (
+    <Pressable
+      accessibilityHint={speech.listening ? t('Stops listening and saves what you said') : t('Tap, then say the set')}
+      accessibilityLabel={
+        speech.listening
+          ? t('Listening, tap to stop')
+          : active.length > 1
+            ? t('Record set · {name}', { name: exerciseName(target.name) })
+            : target.equipment === 'cardio'
+              ? t('Record time')
+              : t('Record set')
+      }
+      accessibilityRole="button"
+      accessibilityState={{ busy: saving }}
+      android_ripple={{ color: 'rgba(0,0,0,0.12)' }}
+      disabled={saving}
+      onPress={toggleMic}
+      style={({ pressed }) => [
+        styles.record,
+        speech.listening
+          ? { backgroundColor: theme.surfaceStrong, borderColor: theme.accent }
+          : { backgroundColor: theme.accent, borderColor: theme.accent },
+        pressed && styles.pressed,
+      ]}>
+      {saving ? (
+        <ActivityIndicator color={speech.listening ? theme.accent : theme.onAccent} />
+      ) : (
+        <>
+          <Ionicons color={speech.listening ? theme.accent : theme.onAccent} name={speech.listening ? 'pulse' : 'mic'} size={24} />
+          <Text numberOfLines={1} style={[styles.recordText, { color: speech.listening ? theme.accent : theme.onAccent }]}>
+            {speech.listening
+              ? t('Listening… tap to stop')
+              : active.length > 1
+                ? t('Record set · {name}', { name: exerciseName(target.name) })
+                : target.equipment === 'cardio'
+                  ? t('Record time')
+                  : t('Record set')}
+          </Text>
+        </>
+      )}
+    </Pressable>
+  );
+
+  // What was just saved (design v2): "Set 7 saved · 20/side × 8", or the last set in another exercise.
+  const savedLine =
+    latest &&
+    !shownNotice &&
+    (mode === 'sets' && active.some((e) => e.id === latest.exercise.id) ? (
+      <View accessibilityLiveRegion="polite" style={[styles.saved, { backgroundColor: theme.surfaceStrong, borderColor: theme.border }]}>
+        <View style={[styles.savedCheck, { backgroundColor: theme.accent }]}>
+          <Ionicons color={theme.onAccent} name="checkmark" size={14} />
+        </View>
+        <Text numberOfLines={1} style={[styles.savedText, { color: theme.text }]}>
+          {active.length > 1
+            ? t('{name} · set {n} saved · {set}', {
+                name: exerciseName(latest.exercise.name),
+                n: latest.exercise.sets.length,
+                set: shortSetFor(latest.set, kindOf(latest.exercise)),
+              })
+            : t('Set {n} saved · {set}', {
+                n: latest.exercise.sets.length,
+                set: shortSetFor(latest.set, kindOf(latest.exercise)),
+              })}
+        </Text>
+      </View>
+    ) : (
+      <Text accessibilityLiveRegion="polite" numberOfLines={1} style={[styles.last, { color: theme.textMuted }]}>
+        <Ionicons color={theme.accent} name="checkmark-circle" size={14} />{' '}
+        {t('Last: {name}, {set}', {
+          name: exerciseName(latest.exercise.name),
+          set: shortSetFor(latest.set, kindOf(latest.exercise)),
+        })}
+      </Text>
+    ));
 
   const typePlaceholder =
     mode === 'sets' && target
@@ -1047,35 +1169,69 @@ export default function WorkoutScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.flex}>
       <Glow left={10} top={height * 0.28} opacity={0.14} />
       <View style={[styles.live, { gap, paddingVertical: compact ? 10 : 14 }]}>
+        {/* Design v2 header: minimise (leave while the workout keeps running) · the clock ·
+            Exercises (the session log) · End (coral, asks first). */}
         <View style={styles.topBar}>
+          <Pressable
+            accessibilityHint={t('The workout keeps running. Come back from the bar on the home screen.')}
+            accessibilityLabel={t('Minimise workout')}
+            accessibilityRole="button"
+            android_ripple={{ color: theme.ripple }}
+            onPress={() => {
+              haptic.select();
+              if (speech.listening) speech.cancel();
+              goHome();
+            }}
+            style={({ pressed }) => [
+              styles.headerButton,
+              styles.square,
+              { borderColor: theme.border, backgroundColor: theme.surface },
+              pressed && styles.pressed,
+            ]}>
+            <Ionicons color={theme.text} name="chevron-down" size={22} />
+          </Pressable>
           <View style={styles.flex}>
             <Text
               accessibilityLabel={t('Elapsed time {time}', { time: formatDuration(durationMs(workout, now)) })}
+              numberOfLines={1}
               style={[styles.clock, compact && styles.clockCompact, { color: theme.text }]}>
               {formatClock(durationMs(workout, now))}
             </Text>
-            <Text numberOfLines={1} style={[styles.date, { color: theme.textMuted }]}>
+            <Text numberOfLines={1} style={[styles.started, { color: theme.textMuted }]}>
               {t('Started at {time}', { time: formatTime(workout.startedAt) })}
             </Text>
           </View>
           <Pressable
             accessibilityHint={t('Shows the exercises and sets of this workout')}
-            accessibilityLabel={t('Session log, {exercises}', { exercises: count(exercises.length, 'exercise') })}
+            accessibilityLabel={t('Exercises, {exercises}', { exercises: count(exercises.length, 'exercise') })}
             accessibilityRole="button"
             android_ripple={{ color: theme.ripple }}
             onPress={openLog}
             style={({ pressed }) => [
-              styles.logButton,
+              styles.headerButton,
               { borderColor: theme.border, backgroundColor: theme.surface },
               pressed && styles.pressed,
             ]}>
-            <Ionicons color={theme.accent} name="list" size={20} />
-            <Text style={[styles.logLabel, { color: theme.text }]}>{t('Session log')}</Text>
+            <Ionicons color={theme.text} name="list" size={18} />
+            <Text style={[styles.logLabel, { color: theme.text }]}>{t('Exercises')}</Text>
             {exercises.length > 0 && (
-              <View style={[styles.badge, { backgroundColor: theme.accentSoft }]}>
-                <Text style={[styles.badgeText, { color: theme.accent }]}>{exercises.length}</Text>
+              <View style={[styles.badge, { backgroundColor: theme.info }]}>
+                <Text style={[styles.badgeText, { color: theme.onInfo }]}>{exercises.length}</Text>
               </View>
             )}
+          </Pressable>
+          <Pressable
+            accessibilityHint={t('Asks before ending')}
+            accessibilityLabel={t('End workout')}
+            accessibilityRole="button"
+            android_ripple={{ color: theme.ripple }}
+            onPress={() => {
+              haptic.select();
+              setNotice(null);
+              setConfirmingEnd(true);
+            }}
+            style={({ pressed }) => [styles.headerButton, { borderColor: theme.border }, pressed && styles.pressed]}>
+            <Text style={[styles.logLabel, { color: theme.danger }]}>{t('End')}</Text>
           </Pressable>
         </View>
 
@@ -1095,16 +1251,7 @@ export default function WorkoutScreen() {
         </View>
 
         {noticeView}
-        {latest && !shownNotice && (
-          <Text accessibilityLiveRegion="polite" numberOfLines={1} style={[styles.last, { color: theme.textMuted }]}>
-            <Ionicons color={theme.accent} name="checkmark-circle" size={14} />{' '}
-            {t('Last: {name}, {set}', {
-              name: exerciseName(latest.exercise.name),
-              set: shortSetFor(latest.set, kindOf(latest.exercise)),
-            })}
-          </Text>
-        )}
-        {quickActions}
+        {savedLine}
 
         {mode !== 'confirm' && (
           <View style={styles.typeRow}>
@@ -1126,7 +1273,7 @@ export default function WorkoutScreen() {
             <View style={styles.goButton}>
               <Button
                 disabled={!typed.trim() || saving || speech.listening}
-                label={mode === 'sets' ? t('Log') : t('Go')}
+                label={mode === 'sets' ? t('Add') : t('Go')}
                 onPress={submitTyped}
                 variant="secondary"
               />
@@ -1140,8 +1287,10 @@ export default function WorkoutScreen() {
           </Text>
         )}
 
-        {!keyboardOpen &&
-          (confirmingEnd ? (
+        {quickActions}
+        {recordButton}
+
+        {!keyboardOpen && confirmingEnd && (
             <View style={[styles.endBox, { borderColor: theme.border, backgroundColor: theme.surface, gap: compact ? 8 : 10 }]}>
               <Text style={[styles.confirmText, { color: theme.text }]}>{t('End this workout?')}</Text>
               <Text style={[styles.confirmNote, { color: theme.textMuted }]}>
@@ -1160,32 +1309,7 @@ export default function WorkoutScreen() {
                 </View>
               </View>
             </View>
-          ) : (
-            <View style={styles.row}>
-              {mode === 'sets' && (
-                <View style={styles.flex}>
-                  <Button
-                    disabled={saving || speech.listening}
-                    icon="play-skip-forward"
-                    label={t('Next exercise')}
-                    onPress={nextExercise}
-                    variant="secondary"
-                  />
-                </View>
-              )}
-              <View style={styles.flex}>
-                <Button
-                  icon="flag-outline"
-                  label={t('End workout')}
-                  onPress={() => {
-                    haptic.select();
-                    setConfirmingEnd(true);
-                  }}
-                  variant={mode === 'sets' ? 'secondary' : 'plain'}
-                />
-              </View>
-            </View>
-          ))}
+          )}
       </View>
     </KeyboardAvoidingView>
   );
@@ -1202,7 +1326,7 @@ function SetRow({ exercise, onAll, theme }: { exercise: LoggedExercise; onAll: (
       ? formatDurationS(set.durationS)
       : set.weight === null
         ? `${set.reps ?? '–'}`
-        : `${trim(set.weight)}×${set.reps ?? '–'}`;
+        : `${trim(set.weight)} ×${set.reps ?? '–'}`;
   const total = exercise.sets.length;
   return (
     <View style={styles.setRowBox}>
@@ -1243,6 +1367,53 @@ function SetRow({ exercise, onAll, theme }: { exercise: LoggedExercise; onAll: (
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+// A small pill button for the row above Record set: Same again, Undo, Next exercise.
+function ActionPill({
+  label,
+  onPress,
+  theme,
+  icon,
+  iconAfter,
+  grow,
+  disabled,
+  accessibilityLabel,
+}: {
+  label: string;
+  onPress: () => void;
+  theme: Theme;
+  icon?: IconName;
+  iconAfter?: IconName;
+  grow?: number;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      android_ripple={{ color: theme.ripple }}
+      disabled={disabled}
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.pill,
+        grow ? { flexGrow: grow, flexBasis: 0 } : null,
+        { borderColor: theme.border, backgroundColor: theme.surface },
+        disabled && styles.disabled,
+        pressed && styles.pressed,
+      ]}>
+      {icon && <Ionicons color={theme.text} name={icon} size={16} />}
+      <Text numberOfLines={1} style={[styles.pillText, { color: theme.text }]}>
+        {label}
+      </Text>
+      {iconAfter && <Ionicons color={theme.text} name={iconAfter} size={16} />}
+    </Pressable>
   );
 }
 
@@ -1293,6 +1464,9 @@ function CurrentExercise({
             exercise.muscle && muscleName(exercise.muscle),
             exercise.equipment && !cardio && equipmentLabel(exercise.equipment),
             exercise.equipment === 'barbell' && exercise.barKg !== null && t('{kg} kg bar', { kg: exercise.barKg }),
+            // The set tiles show the weight as said, so say once what it means.
+            (exercise.equipment === 'barbell' || exercise.equipment === 'plates') && t('weight per side'),
+            exercise.equipment === 'dumbbells' && t('weight per hand'),
             doneCount > 0 ? t('{sets} done', { sets: count(doneCount, cardio ? 'session' : 'set') }) : null,
             exercise.technique && t(exercise.technique),
           ]
@@ -1333,18 +1507,50 @@ const styles = StyleSheet.create({
   setTileNext: { borderStyle: 'dashed', borderWidth: 1.5 },
   setTileLabel: { fontSize: 10, fontWeight: '700' },
   setTileValue: { fontSize: 15, fontFamily: FONT.display, marginTop: 2 },
-  clockCompact: { fontSize: 28 },
-  logButton: {
-    minHeight: 48,
+  clockCompact: { fontSize: 24 },
+  started: { fontSize: 12, marginTop: 2, textAlign: 'left' },
+  headerButton: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: RADIUS.small,
     paddingHorizontal: 12,
     overflow: 'hidden',
   },
-  logLabel: { fontSize: 15, fontWeight: '600' },
+  square: { width: 44, paddingHorizontal: 0 },
+  logLabel: { fontSize: 14, fontWeight: '600' },
+  actionRow: { flexDirection: 'row', gap: 8 },
+  pill: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 12,
+    overflow: 'hidden',
+  },
+  pillText: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  disabled: { opacity: 0.45 },
+  record: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    borderWidth: 2,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 20,
+    overflow: 'hidden',
+  },
+  recordText: { fontSize: 20, fontFamily: FONT.display, flexShrink: 1 },
+  saved: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: RADIUS.small, paddingHorizontal: 12, paddingVertical: 10 },
+  savedCheck: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  savedText: { flex: 1, fontSize: 15, fontWeight: '600', textAlign: 'left' },
   badge: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   badgeText: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   stage: { flex: 1, padding: 0, overflow: 'hidden' },
@@ -1385,12 +1591,9 @@ const styles = StyleSheet.create({
   suggestionNote: { fontSize: 13, marginTop: 1, textAlign: 'left' },
   recentBlock: { gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  centerChips: { justifyContent: 'center' },
-  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderWidth: 1, borderRadius: 12, padding: 10 },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderWidth: 1, borderRadius: RADIUS.small, padding: 10 },
   noticeText: { flex: 1, fontSize: 15, lineHeight: 21, textAlign: 'left' },
   currentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  rest: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  restText: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   dimmed: { opacity: 0.6 },
   exerciseHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

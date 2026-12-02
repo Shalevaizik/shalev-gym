@@ -47,8 +47,9 @@ export function MicButton({ listening, level, onPress, label, busy, disabled, si
   );
   const ringOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] });
   const voiceScale = level.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] });
-  const background = listening ? theme.danger : theme.accent;
-  const foreground = listening ? theme.onDanger : theme.onAccent;
+  // Lime while idle and while listening (design v2): lime means "act"; the stop square says it is recording.
+  const background = theme.accent;
+  const foreground = theme.onAccent;
 
   return (
     <View style={styles.wrap}>
