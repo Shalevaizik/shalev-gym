@@ -53,7 +53,7 @@ Bugs fixed:
 
 ## 1.3.0: built 2026-11-26
 
-Started 2026-11-21, built for Android on 2026-11-26 (EAS preview build). GitHub label `v1.3.0` still to be added from Shalev's computer.
+Started 2026-11-21, built for Android on 2026-11-26 (EAS preview build). GitHub label `v1.3.0` (commit `69f73cc`, the code Expo recorded for the build).
 
 What's in it:
 
