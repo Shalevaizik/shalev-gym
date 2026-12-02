@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useAuth } from '@/auth/AuthProvider';
 import { listBodyWeights, loadTraining, markSummarySeen } from '@/data/analysisRepo';
 import { monthlySummary, monthsWithWorkouts } from '@/domain/monthly';
-import { LEVELS, type BodyMuscle } from '@/domain/muscles';
+import { GROUPS, LEVELS, TARGETS, groupOf, type DetailMuscle, type MuscleGroup } from '@/domain/muscles';
 import { formatMonth, monthKey, shiftMonth, type BodyWeightEntry, type TrainingWorkout } from '@/domain/training';
 import { getProfile } from '@/data/profileRepo';
 import type { Sex } from '@/domain/profile';
@@ -19,8 +19,8 @@ import { TabBar } from '@/ui/TabBar';
 import { FONT, RADIUS, type Theme, useTheme } from '@/ui/theme';
 
 const LEVEL_LABEL = Object.fromEntries(LEVELS.map((l) => [l.level, l.label]));
-// The muscle bars run to 20 sets a week, the top of "growing well"; more than that fills the bar.
-const BAR_TOP = 20;
+// What the trainer tapped: a group in the list, or one muscle on the body or in an open group.
+type Picked = { group: MuscleGroup } | { muscle: DetailMuscle };
 
 // The monthly summary (requirements 12, 13 and 19), opening with the body heat map.
 export default function Monthly() {
@@ -30,7 +30,7 @@ export default function Monthly() {
   const theme = useTheme();
   const [data, setData] = useState<{ workouts: TrainingWorkout[]; weights: BodyWeightEntry[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [picked, setPicked] = useState<BodyMuscle | null>(null);
+  const [picked, setPicked] = useState<Picked | null>(null);
   const [sex, setSex] = useState<Sex | null>(null);
   const userId = user?.id;
   const now = useMemo(() => new Date(), []);
@@ -88,8 +88,20 @@ export default function Monthly() {
   }
 
   const levels = new Map(summary.muscles.map((m) => [m.muscle, m.level]));
-  const selected = picked ?? summary.mostWorked[0] ?? 'Chest';
-  const detail = summary.muscles.find((m) => m.muscle === selected)!;
+  // Until something is tapped, the most worked group is shown.
+  const selected: Picked = picked ?? { group: summary.mostWorked[0] ?? 'Chest' };
+  const openGroup: MuscleGroup = 'group' in selected ? selected.group : groupOf(selected.muscle);
+  const groupDetail = summary.groups.find((g) => g.group === openGroup)!;
+  const muscleDetail = 'muscle' in selected ? summary.muscles.find((m) => m.muscle === selected.muscle)! : null;
+  const detail = muscleDetail ?? groupDetail;
+  const detailName = muscleDetail ? muscleName(muscleDetail.muscle) : muscleName(groupDetail.group);
+  const isSelected = (muscle: DetailMuscle) =>
+    'muscle' in selected ? selected.muscle === muscle : (GROUPS[selected.group] as readonly DetailMuscle[]).includes(muscle);
+  const bar = (fill: number, color: string) => (
+    <View style={[styles.track, { backgroundColor: theme.surfaceStrong }]}>
+      <View style={[styles.fill, { width: `${Math.max(3, Math.round(fill * 100))}%`, backgroundColor: color }]} />
+    </View>
+  );
   const goTo = (target: string) => {
     setPicked(null);
     router.setParams({ month: target });
@@ -140,8 +152,10 @@ export default function Monthly() {
         <View style={[styles.card, styles.bodyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <BodyMap
             colorOf={(muscle) => levelColor(theme, levels.get(muscle) ?? 'neglected')}
-            onSelect={setPicked}
-            selected={selected}
+            isSelected={isSelected}
+            // A finger can't reliably pick a small muscle on the drawing: select its group, whose
+            // muscles open in the list below.
+            onSelect={(muscle) => setPicked({ group: groupOf(muscle) })}
             sex={sex}
           />
 
@@ -162,7 +176,10 @@ export default function Monthly() {
           style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.detailHead}>
             <View style={[styles.swatchLarge, { backgroundColor: levelColor(theme, detail.level), borderColor: theme.border }]} />
-            <Text style={[styles.cardTitle, { color: theme.text }]}>{muscleName(detail.muscle)}</Text>
+            <Text style={[styles.cardTitle, styles.flex, { color: theme.text }]}>
+              {detailName}
+              {muscleDetail && <Text style={[styles.small, { color: theme.textMuted }]}>{'  '}{muscleName(openGroup)}</Text>}
+            </Text>
             <Text style={[styles.levelText, { color: theme.textMuted }]}>{t(LEVEL_LABEL[detail.level])}</Text>
           </View>
           <Text style={[styles.body, { color: theme.text }]}>
@@ -173,6 +190,14 @@ export default function Monthly() {
             })}
             {detail.volumeKg > 0 ? ` · ${detail.volumeKg.toLocaleString('en-GB')} kg` : ''}
           </Text>
+          {muscleDetail && (
+            <Text style={[styles.small, { color: theme.textMuted }]}>
+              {t('Target for this muscle: {from}–{to} sets a week to grow.', {
+                from: TARGETS[muscleDetail.muscle].grow,
+                to: TARGETS[muscleDetail.muscle].over,
+              })}
+            </Text>
+          )}
           <Text style={[styles.body, { color: theme.textMuted }]}>
             {detail.topExercises.length > 0
               ? t('Top exercises: {list}', {
@@ -184,35 +209,62 @@ export default function Monthly() {
           </Text>
         </View>
 
-        <Section aside={t('Goal 10–20')} theme={theme} title={t('Sets a week, by muscle')}>
-          {summary.muscles.map((m) => (
-            <Pressable
-              key={m.muscle}
-              accessibilityLabel={t('{muscle}: {perWeek} sets a week, {level}', {
-                muscle: muscleName(m.muscle),
-                perWeek: m.perWeek,
-                level: t(LEVEL_LABEL[m.level]),
-              })}
-              accessibilityRole="button"
-              accessibilityState={{ selected: m.muscle === selected }}
-              onPress={() => setPicked(m.muscle)}
-              style={({ pressed }) => [styles.muscleRow, pressed && styles.pressed]}>
-              <Text numberOfLines={1} style={[styles.muscleName, { color: theme.text }, m.muscle === selected && styles.bold]}>
-                {muscleName(m.muscle)}
-              </Text>
-              <View style={[styles.track, { backgroundColor: theme.surfaceStrong }]}>
-                <View
-                  style={[
-                    styles.fill,
-                    { width: `${Math.max(3, Math.min(100, (m.perWeek / BAR_TOP) * 100))}%`, backgroundColor: levelColor(theme, m.level) },
-                  ]}
-                />
+        {/* Requirement 25d–f: six groups, each with its sets a week; tapping one opens its muscles. */}
+        <Section aside={t('sets a week')} theme={theme} title={t('Muscle groups')}>
+          {summary.groups.map((g) => {
+            const open = g.group === openGroup;
+            return (
+              <View key={g.group}>
+                <Pressable
+                  accessibilityHint={open ? undefined : t('Shows its muscles')}
+                  accessibilityLabel={t('{muscle}: {perWeek} sets a week, {level}', {
+                    muscle: muscleName(g.group),
+                    perWeek: g.perWeek,
+                    level: t(LEVEL_LABEL[g.level]),
+                  })}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open, selected: 'group' in selected && selected.group === g.group }}
+                  onPress={() => setPicked({ group: g.group })}
+                  style={({ pressed }) => [styles.muscleRow, pressed && styles.pressed]}>
+                  <Ionicons color={theme.textMuted} name={open ? 'chevron-down' : 'chevron-forward'} size={16} />
+                  <Text numberOfLines={1} style={[styles.groupName, { color: theme.text }, open && styles.bold]}>
+                    {muscleName(g.group)}
+                  </Text>
+                  {bar(g.fill, levelColor(theme, g.level))}
+                  <Text style={[styles.muscleValue, { color: theme.text }]}>{g.perWeek}</Text>
+                </Pressable>
+                {open &&
+                  g.muscles.length > 1 &&
+                  g.muscles.map((m) => (
+                    <Pressable
+                      key={m.muscle}
+                      accessibilityLabel={t('{muscle}: {perWeek} sets a week, {level}', {
+                        muscle: muscleName(m.muscle),
+                        perWeek: m.perWeek,
+                        level: t(LEVEL_LABEL[m.level]),
+                      })}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: 'muscle' in selected && selected.muscle === m.muscle }}
+                      onPress={() => setPicked({ muscle: m.muscle })}
+                      style={({ pressed }) => [styles.muscleRow, styles.subRow, pressed && styles.pressed]}>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.muscleName,
+                          { color: theme.textMuted },
+                          'muscle' in selected && selected.muscle === m.muscle && [styles.bold, { color: theme.text }],
+                        ]}>
+                        {muscleName(m.muscle)}
+                      </Text>
+                      {bar(m.fill, levelColor(theme, m.level))}
+                      <Text style={[styles.muscleValue, { color: theme.textMuted }]}>{m.perWeek}</Text>
+                    </Pressable>
+                  ))}
               </View>
-              <Text style={[styles.muscleValue, { color: theme.text }]}>{m.perWeek}</Text>
-            </Pressable>
-          ))}
+            );
+          })}
           <Text style={[styles.small, { color: theme.textMuted }]}>
-            {t('Helper muscles count half. Tap a muscle for its weight moved and top exercises.')}
+            {t('Helper muscles count half. Each muscle has its own target: small ones like side delts need fewer sets than big ones like quads.')}
           </Text>
         </Section>
 
@@ -332,7 +384,9 @@ const styles = StyleSheet.create({
   bullet: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   muscleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
-  muscleName: { width: 92, fontSize: 14 },
+  groupName: { width: 84, fontSize: 15 },
+  muscleName: { width: 98, fontSize: 13 },
+  subRow: { paddingLeft: 26, minHeight: 30 },
   track: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
   fill: { height: 10, borderRadius: 5 },
   muscleValue: { width: 28, fontSize: 14, textAlign: 'right', fontVariant: ['tabular-nums'] },

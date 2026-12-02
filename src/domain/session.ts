@@ -4,7 +4,7 @@
 
 import { kindFor } from './equipment';
 import { muscleOf } from './exerciseCatalog';
-import { muscleShares, type BodyMuscle } from './muscles';
+import { muscleShares, type DetailMuscle } from './muscles';
 
 export type SessionKind = 'hiit' | 'crossfit';
 export type Structure = 'intervals' | 'tabata' | 'emom' | 'amrap' | 'for-time';
@@ -190,8 +190,8 @@ function timesDone(details: SessionDetails): number {
 }
 
 // Requirement 24g: the movements count toward their muscle groups at half credit, like helper muscles.
-export function sessionMuscleSets(details: SessionDetails): Map<BodyMuscle, number> {
-  const sets = new Map<BodyMuscle, number>();
+export function sessionMuscleSets(details: SessionDetails): Map<DetailMuscle, number> {
+  const sets = new Map<DetailMuscle, number>();
   const times = timesDone(details);
   for (const movement of details.movements) {
     const main = muscleOf(movement.name);

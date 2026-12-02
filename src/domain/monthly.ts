@@ -1,12 +1,26 @@
-// The monthly summary (requirements 12, 13 and 19): how much each muscle group was trained, the
-// kind of split, the month's records, and advice for next month.
+// The monthly summary (requirements 12, 13, 19 and 25): how much each muscle and muscle group was
+// trained, the kind of split, the month's records, and advice for next month. The app counts each
+// muscle on its own; the list, the most/least worked and the advice stay at group level (25f).
 
 import { t } from '../i18n/core';
 
 import { formatDurationS } from './equipment';
 import { muscleOf } from './exerciseCatalog';
 import type { LoggedExercise } from './exerciseLog';
-import { BODY_MUSCLES, levelOf, muscleShares, type BodyMuscle, type MuscleLevel } from './muscles';
+import {
+  fillOf,
+  GROUP_NAMES,
+  GROUPS,
+  groupLevel,
+  groupOf,
+  groupShares,
+  levelOf,
+  MUSCLES,
+  muscleShares,
+  type DetailMuscle,
+  type MuscleGroup,
+  type MuscleLevel,
+} from './muscles';
 import { sessionMuscleSets } from './session';
 import {
   bodyKgOn,
@@ -21,15 +35,21 @@ import {
 import { withoutCardio, workoutTitle } from './workoutTitle';
 
 export type MuscleSummary = {
-  muscle: BodyMuscle;
+  muscle: DetailMuscle;
   sets: number;
   perWeek: number;
   level: MuscleLevel;
+  // How far toward the top of "growing well" this muscle is (0–1), for its bar.
+  fill: number;
   workouts: number;
-  // Weight moved: load × reps, counted like the sets (full for the main group, half for helpers).
+  // Weight moved: load × reps, counted like the sets (full for the main muscle, half for helpers).
   volumeKg: number;
   topExercises: { name: string; sets: number }[];
 };
+
+// A group (requirement 25d): its sets count each exercise once, its level is the middle one of its
+// muscles' levels, and its muscles are one tap away.
+export type GroupSummary = Omit<MuscleSummary, 'muscle'> & { group: MuscleGroup; muscles: MuscleSummary[] };
 
 export type MonthRecord = { exercise: string; kind: 'weight' | 'reps' | 'time'; text: string };
 
@@ -39,17 +59,17 @@ export type MonthlySummary = {
   totalSets: number;
   weeks: number;
   muscles: MuscleSummary[];
+  groups: GroupSummary[];
   split: string | null;
   records: MonthRecord[];
   mostRepeated: { name: string; workouts: number } | null;
-  mostWorked: BodyMuscle[];
-  leastWorked: BodyMuscle[];
+  mostWorked: MuscleGroup[];
+  leastWorked: MuscleGroup[];
   keepPlan: boolean;
   verdict: string;
   focus: string[];
 };
 
-const LEGS: BodyMuscle[] = ['Quads', 'Hamstrings', 'Glutes', 'Calves'];
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 // Requirement 13a: what kind of plan the month's workouts follow, from their titles.
@@ -159,8 +179,10 @@ export function monthlySummary(
   const elapsed = monthKey(now) === month ? now.getDate() : days;
   const weeks = Math.max(1, elapsed / 7);
 
-  const stats = new Map<BodyMuscle, { sets: number; volume: number; workouts: Set<string>; exercises: Map<string, number> }>();
-  for (const muscle of BODY_MUSCLES) stats.set(muscle, { sets: 0, volume: 0, workouts: new Set(), exercises: new Map() });
+  type Stats = { sets: number; volume: number; workouts: Set<string>; exercises: Map<string, number> };
+  const fresh = (): Stats => ({ sets: 0, volume: 0, workouts: new Set(), exercises: new Map() });
+  const stats = new Map<DetailMuscle, Stats>(MUSCLES.map((m) => [m, fresh()]));
+  const groupStats = new Map<MuscleGroup, Stats>(GROUP_NAMES.map((g) => [g, fresh()]));
 
   let totalSets = 0;
   const repeated = new Map<string, { name: string; workouts: Set<string> }>();
@@ -175,17 +197,27 @@ export function monthlySummary(
       repeated.set(key, entry);
 
       const volume = exercise.sets.reduce((sum, set) => sum + setVolumeKg(set, exercise, body), 0);
-      for (const [muscle, share] of muscleShares(exercise.name, exercise.muscle ?? muscleOf(exercise.name))) {
-        const s = stats.get(muscle)!;
+      const add = (s: Stats, share: number) => {
         s.sets += exercise.sets.length * share;
         s.volume += volume * share;
         s.workouts.add(workout.id);
         if (share === 1) s.exercises.set(exercise.name, (s.exercises.get(exercise.name) ?? 0) + exercise.sets.length);
-      }
+      };
+      const shares = muscleShares(exercise.name, exercise.muscle ?? muscleOf(exercise.name));
+      for (const [muscle, share] of shares) add(stats.get(muscle)!, share);
+      for (const [group, share] of groupShares(shares)) add(groupStats.get(group)!, share);
       // A HIIT or CrossFit session's movements count at half credit (requirement 24g).
       if (exercise.session) {
-        for (const [muscle, sets] of sessionMuscleSets(exercise.session)) {
+        const sessionSets = sessionMuscleSets(exercise.session);
+        const byGroup = new Map<MuscleGroup, number>();
+        for (const [muscle, sets] of sessionSets) {
           const s = stats.get(muscle)!;
+          s.sets += sets;
+          s.workouts.add(workout.id);
+          byGroup.set(groupOf(muscle), Math.max(byGroup.get(groupOf(muscle)) ?? 0, sets));
+        }
+        for (const [group, sets] of byGroup) {
+          const s = groupStats.get(group)!;
           s.sets += sets;
           s.workouts.add(workout.id);
         }
@@ -193,35 +225,56 @@ export function monthlySummary(
     }
   }
 
-  const muscles: MuscleSummary[] = BODY_MUSCLES.map((muscle) => {
+  const top3 = (s: Stats) =>
+    [...s.exercises]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([name, sets]) => ({ name, sets }));
+  const muscles: MuscleSummary[] = MUSCLES.map((muscle) => {
     const s = stats.get(muscle)!;
     const perWeek = s.sets / weeks;
     return {
       muscle,
       sets: round1(s.sets),
       perWeek: round1(perWeek),
-      level: levelOf(perWeek),
+      level: levelOf(muscle, perWeek),
+      fill: fillOf(muscle, perWeek),
       workouts: s.workouts.size,
       volumeKg: Math.round(s.volume),
-      topExercises: [...s.exercises]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([name, sets]) => ({ name, sets })),
+      topExercises: top3(s),
+    };
+  });
+  const groups: GroupSummary[] = GROUP_NAMES.map((group) => {
+    const s = groupStats.get(group)!;
+    const members = muscles.filter((m) => (GROUPS[group] as readonly DetailMuscle[]).includes(m.muscle));
+    return {
+      group,
+      sets: round1(s.sets),
+      perWeek: round1(s.sets / weeks),
+      level: groupLevel(members.map((m) => m.level)),
+      fill: members.reduce((sum, m) => sum + m.fill, 0) / members.length,
+      workouts: s.workouts.size,
+      volumeKg: Math.round(s.volume),
+      topExercises: top3(s),
+      muscles: members,
     };
   });
 
-  const bySets = [...muscles].sort((a, b) => b.sets - a.sets);
-  const mostWorked = bySets.filter((m) => m.sets > 0).slice(0, 3).map((m) => m.muscle);
-  const leastWorked = [...bySets].reverse().slice(0, 3).map((m) => m.muscle);
+  // Most sets first; on a tie, the group that was the main target of its exercises (not just helping).
+  const mainSets = (g: GroupSummary) => g.topExercises.reduce((n, e) => n + e.sets, 0);
+  const bySets = [...groups].sort((a, b) => b.sets - a.sets || mainSets(b) - mainSets(a));
+  const mostWorked = bySets.filter((g) => g.sets > 0).slice(0, 3).map((g) => g.group);
+  const leastWorked = [...bySets].reverse().slice(0, 3).map((g) => g.group);
   const top = [...repeated.values()].sort((a, b) => b.workouts.size - a.workouts.size)[0];
 
-  const advice = recommend(muscles, inMonth.length, weeks);
+  const advice = recommend(groups, inMonth.length, weeks);
   return {
     month,
     workouts: inMonth.length,
     totalSets,
     weeks: round1(weeks),
     muscles,
+    groups,
     split: detectSplit(
       inMonth.map((w) =>
         workoutTitle(w.exercises.map((e) => ({ name: e.name, muscle: e.muscle, sets: e.sets.length }))),
@@ -237,7 +290,7 @@ export function monthlySummary(
 
 // Requirement 13d: keep or change the plan, and what to focus on next month.
 function recommend(
-  muscles: MuscleSummary[],
+  groups: GroupSummary[],
   workouts: number,
   weeks: number,
 ): { keepPlan: boolean; verdict: string; focus: string[] } {
@@ -248,39 +301,36 @@ function recommend(
       focus: [t('Aim for two or three workouts a week to get started.')],
     };
   }
-  const byMuscle = new Map(muscles.map((m) => [m.muscle, m]));
-  const neglected = muscles.filter((m) => m.level === 'neglected' && m.muscle !== 'Forearms');
-  const overtrained = muscles.filter((m) => m.level === 'overtrained');
+  const neglected = groups.filter((g) => g.level === 'neglected');
+  const overtrained = groups.filter((g) => g.level === 'overtrained');
   const perWeek = workouts / weeks;
-  const legsNeglected = LEGS.filter((m) => byMuscle.get(m)!.level === 'neglected').length >= 3;
-  const busiest = [...muscles].sort((a, b) => b.perWeek - a.perWeek)[0];
+  const legsNeglected = neglected.some((g) => g.group === 'Legs');
+  const busiest = [...groups].sort((a, b) => b.perWeek - a.perWeek)[0];
 
   const focus: string[] = [];
   const lower = (muscle: string) => (t(muscle) === muscle ? muscle.toLowerCase() : t(muscle));
   if (legsNeglected) {
     focus.push(
-      busiest && !LEGS.includes(busiest.muscle)
-        ? t('Legs are neglected. Add a leg day and do a little less {muscle}.', { muscle: lower(busiest.muscle) })
+      busiest && busiest.group !== 'Legs' && busiest.sets > 0
+        ? t('Legs are neglected. Add a leg day and do a little less {muscle}.', { muscle: lower(busiest.group) })
         : t('Legs are neglected. Add a leg day.'),
     );
   }
-  const otherNeglected = neglected.filter((m) => !(legsNeglected && LEGS.includes(m.muscle)));
+  const otherNeglected = neglected.filter((g) => g.group !== 'Legs');
   if (otherNeglected.length > 0) {
-    focus.push(
-      t('Give more work to {muscles}: at least 4 sets a week each.', { muscles: list(otherNeglected.map((m) => lower(m.muscle))) }),
-    );
+    focus.push(t('Give more work to {muscles}.', { muscles: list(otherNeglected.map((g) => lower(g.group))) }));
   }
   if (overtrained.length > 0) {
     focus.push(
-      t('Ease off {muscles}: over 20 sets a week leaves little room to recover.', { muscles: list(overtrained.map((m) => lower(m.muscle))) }),
+      t('Ease off {muscles}: that many sets leave little room to recover.', { muscles: list(overtrained.map((g) => lower(g.group))) }),
     );
   }
   if (perWeek < 2) focus.push(t('Train at least twice a week, so every muscle group gets worked regularly.'));
 
-  const keepPlan = perWeek >= 2 && neglected.length <= 2 && overtrained.length === 0;
+  const keepPlan = perWeek >= 2 && neglected.length <= 1 && overtrained.length === 0;
   const verdict = keepPlan
     ? t('Keep your current plan. Your training is regular and well balanced.')
-    : neglected.length > 4 || legsNeglected
+    : neglected.length > 2 || legsNeglected
       ? t('Consider switching your plan, so every muscle group gets regular work.')
       : t('Keep the plan, with the changes below.');
   if (focus.length === 0) focus.push(t('Keep adding a little weight or a rep where you can.'));

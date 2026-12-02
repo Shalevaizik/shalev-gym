@@ -1,41 +1,44 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Line, Path, Polygon } from 'react-native-svg';
 
-import type { BodyMuscle, MuscleLevel } from '@/domain/muscles';
-import { muscleName } from '@/i18n/names';
+import type { DetailMuscle, MuscleLevel } from '@/domain/muscles';
 
 import { BODY_ART, type ArtView } from './bodyArt';
 import { useTheme, type Theme } from './theme';
 
-// Which of the app's muscle groups each shape of the artwork belongs to. Shapes not listed (head,
-// hair, neck, hands, feet, knees, ankles) are drawn but not tracked.
-const SLUG_GROUP: Record<string, BodyMuscle> = {
+// Which muscle (requirement 25c) each shape of the artwork is. Shapes not listed (head, hair, neck,
+// hands, feet, knees, ankles) are drawn but not tracked. Brachialis has no shape of its own.
+const SLUG_MUSCLE: Record<string, DetailMuscle> = {
+  trapezius: 'Traps',
+  lats: 'Lats',
+  'upper-back': 'Upper back',
+  'lower-back': 'Lower back',
+  'front-delts': 'Front delts',
+  'side-delts': 'Side delts',
+  'rear-delts': 'Rear delts',
   chest: 'Chest',
-  deltoids: 'Shoulders',
   biceps: 'Biceps',
   triceps: 'Triceps',
   forearm: 'Forearms',
-  abs: 'Core',
-  obliques: 'Core',
-  quadriceps: 'Quads',
-  adductors: 'Quads',
-  hamstring: 'Hamstrings',
+  abs: 'Abs',
+  obliques: 'Obliques',
   gluteal: 'Glutes',
+  quadriceps: 'Quads',
+  hamstring: 'Hamstrings',
+  adductors: 'Adductors',
   calves: 'Calves',
-  tibialis: 'Calves',
-  trapezius: 'Back',
-  'upper-back': 'Back',
-  'lower-back': 'Back',
+  tibialis: 'Tibialis',
 };
 
 // The artwork draws the male front shoulder as one shape, while the female one has a front and a
 // side head. The app splits it the same way (requirement 25b: the artwork is extended where it does
 // not yet separate a muscle): a line from the top of the shoulder down and outwards, matching the
-// female drawing's split. Points are in the male front view's coordinates (0 0 724 1448).
+// female drawing's split. Points are in the male front view's coordinates (0 0 724 1448). Each head
+// also gets its own tap area: the inner part of the shoulder's box is the front head.
 const MALE_DELT_SPLIT = {
-  left: { top: [249, 290], bottom: [214, 410], outer: 170, inner: 300 },
-  right: { top: [481, 290], bottom: [519, 410], outer: 560, inner: 430 },
+  left: { top: [249, 290], bottom: [214, 410], outer: 170, inner: 300, taps: { side: [193, 298, 232, 398], front: [232, 298, 278, 398] } },
+  right: { top: [481, 290], bottom: [519, 410], outer: 560, inner: 430, taps: { side: [500, 296, 543, 398], front: [449, 296, 500, 398] } },
 } as const;
 
 export function levelColor(theme: Theme, level: MuscleLevel): string {
@@ -48,66 +51,81 @@ export function levelColor(theme: Theme, level: MuscleLevel): string {
 }
 
 type Props = {
-  // The colour of each muscle group: its level on the monthly heat map, or its recovery.
-  colorOf: (muscle: BodyMuscle) => string;
-  selected: BodyMuscle | null;
-  onSelect: (muscle: BodyMuscle) => void;
+  // The colour of each muscle: its level on the monthly heat map, or its recovery.
+  colorOf: (muscle: DetailMuscle) => string;
+  // Muscles outlined in white: the tapped muscle, or every muscle of a tapped group.
+  isSelected: (muscle: DetailMuscle) => boolean;
+  // Called with the muscle under (or nearest to) the finger; the screen decides what to select. Small
+  // muscles like the delt heads are too small to pick reliably with a finger, so screens select the
+  // muscle's group and offer its muscles in a list.
+  onSelect: (muscle: DetailMuscle) => void;
   // The body that matches the profile (requirement 20a); the male body until a sex is set.
   sex?: 'male' | 'female' | null;
 };
 
-// Front and back of a realistic body (requirement 25b), each muscle coloured by its group, with the
-// selected group outlined in white. Tapping a muscle selects its group; the list below the map does
-// the same in words.
-export function BodyMap({ colorOf, selected, onSelect, sex }: Props) {
+// Front and back of a realistic body (requirement 25b, e): each muscle coloured on its own, the
+// selected ones outlined. The list below the map shows the groups and their muscles.
+export function BodyMap({ colorOf, isSelected, onSelect, sex }: Props) {
   const body = sex === 'female' ? 'female' : 'male';
+  const shared = { colorOf, isSelected, onSelect };
   return (
     <View style={styles.row}>
-      <Figure colorOf={colorOf} label="Front" onSelect={onSelect} selected={selected} splitDelts={body === 'male'} view={BODY_ART[body].front} />
-      <Figure colorOf={colorOf} label="Back" onSelect={onSelect} selected={selected} view={BODY_ART[body].back} />
+      <Figure {...shared} label="Front" splitDelts={body === 'male'} view={BODY_ART[body].front} />
+      <Figure {...shared} label="Back" view={BODY_ART[body].back} />
     </View>
   );
 }
+
+type Box = readonly [number, number, number, number];
 
 function Figure({
   view,
   label,
   colorOf,
-  selected,
+  isSelected,
   onSelect,
   splitDelts = false,
-}: {
-  view: ArtView;
-  label: string;
-  colorOf: (muscle: BodyMuscle) => string;
-  selected: BodyMuscle | null;
-  onSelect: (muscle: BodyMuscle) => void;
-  splitDelts?: boolean;
-}) {
+}: Omit<Props, 'sex'> & { view: ArtView; label: string; splitDelts?: boolean }) {
   const theme = useTheme();
   // Clip ids must be unique on the page and safe inside url(#…).
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const [vx, vy, vw, vh] = view.viewBox.split(' ').map(Number);
 
-  const fillFor = (slug: string) => {
-    if (slug === 'hair') return '#262A2F';
-    const group = SLUG_GROUP[slug];
-    return group ? colorOf(group) : theme.bodyNeutral;
-  };
-  const outlined = (slug: string) => {
-    const group = SLUG_GROUP[slug];
-    return group !== undefined && group === selected;
-  };
+  const fillFor = (muscle: DetailMuscle | undefined, slug: string) =>
+    slug === 'hair' ? '#262A2F' : muscle ? colorOf(muscle) : theme.bodyNeutral;
+  const strokeFor = (muscle: DetailMuscle | undefined) =>
+    muscle && isSelected(muscle) ? { stroke: theme.text, strokeWidth: 6, strokeLinejoin: 'round' as const } : {};
 
-  // Tap areas: the box around each tracked shape, biggest first so smaller muscles sit on top.
-  const taps = view.parts
-    .filter((part) => SLUG_GROUP[part.slug])
-    .flatMap((part) =>
-      Object.values(part.sides)
-        .filter((side) => side?.box)
-        .map((side) => ({ group: SLUG_GROUP[part.slug], box: side!.box! })),
-    )
-    .sort((a, b) => (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]) - (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]));
+  // The box around each tracked shape, for finding the muscle under a tap.
+  const taps: { muscle: DetailMuscle; box: Box }[] = [];
+  for (const part of view.parts) {
+    for (const [side, art] of Object.entries(part.sides)) {
+      if (splitDelts && part.slug === 'deltoids' && (side === 'left' || side === 'right')) {
+        taps.push({ muscle: 'Side delts', box: MALE_DELT_SPLIT[side].taps.side });
+        taps.push({ muscle: 'Front delts', box: MALE_DELT_SPLIT[side].taps.front });
+      } else if (SLUG_MUSCLE[part.slug] && art?.box) taps.push({ muscle: SLUG_MUSCLE[part.slug], box: art.box });
+    }
+  }
+  // One tap layer over the whole figure finds the muscle under the finger: the smallest box that
+  // holds the tap, or else the nearest muscle within about a fingertip, so imprecise taps still land.
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const area = (b: Box) => (b[2] - b[0]) * (b[3] - b[1]);
+  const reach = vw * 0.09;
+  function muscleAt(px: number, py: number): DetailMuscle | null {
+    if (!size.width || !size.height) return null;
+    const x = vx + (px / size.width) * vw;
+    const y = vy + (py / size.height) * vh;
+    let best: { muscle: DetailMuscle; inside: boolean; score: number } | null = null;
+    for (const { muscle, box } of taps) {
+      const dx = Math.max(box[0] - x, 0, x - box[2]);
+      const dy = Math.max(box[1] - y, 0, y - box[3]);
+      const inside = dx === 0 && dy === 0;
+      const score = inside ? area(box) : Math.hypot(dx, dy);
+      if (!inside && score > reach) continue;
+      if (!best || (inside && !best.inside) || (inside === best.inside && score < best.score)) best = { muscle, inside, score };
+    }
+    return best?.muscle ?? null;
+  }
 
   return (
     <View style={styles.figure}>
@@ -135,41 +153,35 @@ function Figure({
             Object.entries(part.sides).map(([side, art]) =>
               art!.paths.map((d, index) => {
                 const key = `${part.slug}${side}${index}`;
-                const fill = fillFor(part.slug);
-                const stroke = outlined(part.slug) ? { stroke: theme.text, strokeWidth: 6, strokeLinejoin: 'round' as const } : {};
                 if (splitDelts && part.slug === 'deltoids' && (side === 'left' || side === 'right')) {
                   const g = MALE_DELT_SPLIT[side];
-                  // Front and side heads, then a thin gap between them, like the female drawing.
+                  // Front and side heads, each in its own colour, with a thin gap between them.
                   return (
                     <G key={key}>
-                      <Path clipPath={`url(#${id}front${side})`} d={d} fill={fill} {...stroke} />
-                      <Path clipPath={`url(#${id}side${side})`} d={d} fill={fill} {...stroke} />
-                      <Line stroke={theme.background} strokeWidth={6} x1={g.top[0]} x2={g.bottom[0]} y1={g.top[1] + 8} y2={g.bottom[1] - 4} />
+                      <Path clipPath={`url(#${id}front${side})`} d={d} fill={fillFor('Front delts', part.slug)} {...strokeFor('Front delts')} />
+                      <Path clipPath={`url(#${id}side${side})`} d={d} fill={fillFor('Side delts', part.slug)} {...strokeFor('Side delts')} />
+                      <Line stroke={theme.panel} strokeWidth={6} x1={g.top[0]} x2={g.bottom[0]} y1={g.top[1] + 8} y2={g.bottom[1] - 4} />
                     </G>
                   );
                 }
-                return <Path key={key} d={d} fill={fill} {...stroke} />;
+                const muscle = SLUG_MUSCLE[part.slug];
+                return <Path key={key} d={d} fill={fillFor(muscle, part.slug)} {...strokeFor(muscle)} />;
               }),
             ),
           )}
         </Svg>
-        {/* Tap areas over each muscle; the drawing itself doesn't take taps in every browser. */}
-        {taps.map(({ group, box }, index) => (
-          <Pressable
-            key={`tap${index}`}
-            accessibilityLabel={`${muscleName(group)}, ${label.toLowerCase()} of the body`}
-            accessibilityRole="button"
-            accessibilityState={{ selected: group === selected }}
-            onPress={() => onSelect(group)}
-            style={{
-              position: 'absolute',
-              left: `${((box[0] - vx) / vw) * 100}%`,
-              top: `${((box[1] - vy) / vh) * 100}%`,
-              width: `${((box[2] - box[0]) / vw) * 100}%`,
-              height: `${((box[3] - box[1]) / vh) * 100}%`,
-            }}
-          />
-        ))}
+        {/* The tap layer (the drawing itself doesn't take taps in every browser). Screen readers use
+            the list under the map instead, where every group and muscle is its own button. */}
+        <Pressable
+          accessibilityHint="Tap a muscle to select its group. The list below has every muscle."
+          accessibilityLabel={`${label} of the body`}
+          onLayout={(event) => setSize({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}
+          onPress={(event) => {
+            const muscle = muscleAt(event.nativeEvent.locationX, event.nativeEvent.locationY);
+            if (muscle) onSelect(muscle);
+          }}
+          style={StyleSheet.absoluteFill}
+        />
       </View>
       <Text style={[styles.caption, { color: theme.textMuted }]}>{label}</Text>
     </View>

@@ -49,14 +49,14 @@ const times = (n: number, make: () => LoggedSet) => Array.from({ length: n }, ma
 
 describe('muscleShares', () => {
   it('counts the main muscle fully and helpers half', () => {
-    expect(Object.fromEntries(muscleShares('Bench Press', 'Chest'))).toEqual({ Chest: 1, Triceps: 0.5, Shoulders: 0.5 });
+    expect(Object.fromEntries(muscleShares('Bench Press', 'Chest'))).toEqual({ Chest: 1, Triceps: 0.5, 'Front delts': 0.5 });
     expect(Object.fromEntries(muscleShares('My Curl', 'Biceps'))).toEqual({ Biceps: 1 });
     expect(Object.fromEntries(muscleShares('Burpees', null))).toEqual({
       Quads: 0.5,
       Hamstrings: 0.5,
       Glutes: 0.5,
-      Back: 0.5,
-      Shoulders: 0.5,
+      Lats: 0.5,
+      'Front delts': 0.5,
     });
   });
 });
