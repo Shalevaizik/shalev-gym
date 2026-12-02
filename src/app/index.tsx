@@ -11,12 +11,13 @@ import { closeStaleWorkout, getActiveWorkout } from '@/data/workoutRepo';
 import { needsWeightReminder, type Profile } from '@/domain/profile';
 import { formatMonth, monthKey, shiftMonth, type TrainingWorkout } from '@/domain/training';
 import { WEEKLY_SET_GOAL, WEEKLY_WORKOUT_GOAL, weekOf } from '@/domain/week';
-import { formatTime, type Workout } from '@/domain/workout';
+import type { Workout } from '@/domain/workout';
 import { workoutTitle } from '@/domain/workoutTitle';
 import { dateLocale, t } from '@/i18n/core';
 import { Button } from '@/ui/Button';
 import { Glow } from '@/ui/Glow';
 import { haptic } from '@/ui/haptics';
+import { InProgressBar } from '@/ui/InProgressBar';
 import { TabBar } from '@/ui/TabBar';
 import { FONT, RADIUS, useTheme } from '@/ui/theme';
 import { WeekRing } from '@/ui/WeekRing';
@@ -183,7 +184,7 @@ export default function Start() {
                 </Text>
               </View>
               <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: theme.text, opacity: 0.75 }]} />
+                <View style={[styles.legendDot, { backgroundColor: theme.info }]} />
                 <Text style={[styles.legendText, { color: theme.textMuted }]}>
                   {t('Sets {n} of {goal}', { n: week.sets, goal: WEEKLY_SET_GOAL })}
                 </Text>
@@ -194,11 +195,11 @@ export default function Start() {
           <View style={[styles.card, styles.weekCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <View style={styles.weekHeader}>
               <Text style={[styles.eyebrow, { color: theme.textMuted }]}>{t('THIS WEEK')}</Text>
-              <Text style={[styles.small, { color: theme.textMuted }]}>
+              <Text style={[styles.small, { color: theme.info, fontWeight: '600' }]}>
                 {week.restDays === 1 ? t('1 rest day') : t('{n} rest days', { n: week.restDays })}
               </Text>
             </View>
-            <WeekStrip days={week.days} />
+            <WeekStrip days={week.days} live={active !== null} />
           </View>
 
           {error && (
@@ -210,28 +211,23 @@ export default function Start() {
       </ScrollView>
 
       <View style={styles.bottom}>
-        <Pressable
-          accessibilityHint={active ? t('Goes back to the workout in progress') : t('Choose a manual or smart workout')}
-          accessibilityRole="button"
-          android_ripple={{ color: 'rgba(0,0,0,0.12)' }}
-          onPress={() => {
-            haptic.press();
-            if (active) router.push({ pathname: '/workout/[id]', params: { id: active.id } });
-            else router.push('/workout');
-          }}
-          style={({ pressed }) => [styles.start, { backgroundColor: theme.accent }, pressed && styles.pressed]}>
-          <Ionicons color={theme.onAccent} name={active ? 'play' : 'add'} size={24} />
-          <View>
-            <Text style={[styles.startLabel, { color: theme.onAccent }]}>
-              {active ? t('Continue workout') : t('Start a new workout')}
-            </Text>
-            {active && (
-              <Text style={[styles.startDetail, { color: theme.onAccent }]}>
-                {t('In progress · started at {time}', { time: formatTime(active.startedAt) })}
-              </Text>
-            )}
-          </View>
-        </Pressable>
+        {/* While a workout runs, the start button becomes the "workout in progress" bar (design v2). */}
+        {active ? (
+          <InProgressBar workout={active} />
+        ) : (
+          <Pressable
+            accessibilityHint={t('Choose a manual or smart workout')}
+            accessibilityRole="button"
+            android_ripple={{ color: 'rgba(0,0,0,0.12)' }}
+            onPress={() => {
+              haptic.press();
+              router.push('/workout');
+            }}
+            style={({ pressed }) => [styles.start, { backgroundColor: theme.accent }, pressed && styles.pressed]}>
+            <Ionicons color={theme.onAccent} name="add" size={24} />
+            <Text style={[styles.startLabel, { color: theme.onAccent }]}>{t('Start a new workout')}</Text>
+          </Pressable>
+        )}
         <TabBar current="home" />
       </View>
     </View>
@@ -270,7 +266,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   startLabel: { fontSize: 20, fontFamily: FONT.display },
-  startDetail: { fontSize: 12, fontWeight: '600', opacity: 0.75 },
   message: { fontSize: 14, textAlign: 'center' },
   pressed: { opacity: 0.88 },
 });

@@ -5,7 +5,7 @@ import { FONT, useTheme } from './theme';
 
 type Props = { workouts: number; workoutGoal: number; sets: number; setGoal: number; size?: number };
 
-// The weekly ring of design D: workouts this week on the outer ring, sets on the inner one.
+// The weekly ring of design D: workouts this week on the outer ring (lime), sets on the inner one (violet).
 export function WeekRing({ workouts, workoutGoal, sets, setGoal, size = 210 }: Props) {
   const theme = useTheme();
   const outer = { r: size * 0.42, width: size * 0.076 };
@@ -22,7 +22,7 @@ export function WeekRing({ workouts, workoutGoal, sets, setGoal, size = 210 }: P
       accessible
       style={{ width: size, height: size }}>
       <Svg height={size} width={size}>
-        <Circle cx={c} cy={c} fill="none" r={outer.r} stroke="rgba(255,255,255,0.10)" strokeWidth={outer.width} />
+        <Circle cx={c} cy={c} fill="none" r={outer.r} stroke={theme.surfaceStrong} strokeWidth={outer.width} />
         <Circle
           cx={c}
           cy={c}
@@ -35,7 +35,7 @@ export function WeekRing({ workouts, workoutGoal, sets, setGoal, size = 210 }: P
           strokeLinecap="round"
           strokeWidth={outer.width}
         />
-        <Circle cx={c} cy={c} fill="none" r={inner.r} stroke="rgba(255,255,255,0.08)" strokeWidth={inner.width} />
+        <Circle cx={c} cy={c} fill="none" r={inner.r} stroke={theme.surfaceStrong} strokeWidth={inner.width} />
         <Circle
           cx={c}
           cy={c}
@@ -43,8 +43,7 @@ export function WeekRing({ workouts, workoutGoal, sets, setGoal, size = 210 }: P
           r={inner.r}
           rotation={-90}
           origin={`${c}, ${c}`}
-          stroke={theme.text}
-          strokeOpacity={0.75}
+          stroke={theme.info}
           strokeDasharray={arc(inner.r, sets / setGoal)}
           strokeLinecap="round"
           strokeWidth={inner.width}

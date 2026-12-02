@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { t } from '@/i18n/core';
 import type { IconName } from '@/ui/Button';
 import { Glow } from '@/ui/Glow';
+import { InProgressBar } from '@/ui/InProgressBar';
 import { TabBar } from '@/ui/TabBar';
 import { FONT, RADIUS, useTheme } from '@/ui/theme';
 
@@ -63,6 +64,7 @@ export default function Analyse() {
       </View>
     </ScrollView>
     <View style={styles.bottom}>
+      <InProgressBar />
       <TabBar current="analyse" />
     </View>
     </View>
