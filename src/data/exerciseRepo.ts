@@ -53,6 +53,7 @@ export type SetRow = {
   level?: number | null;
   distance_km?: number | null;
   calories?: number | null;
+  is_drop?: number;
 };
 
 // The cardio machine's settings of a set, or null when none were said (requirement 23).
@@ -74,6 +75,7 @@ const toSet = (row: SetRow): LoggedSet => ({
   toFailure: row.to_failure === 1,
   ...(row.duration_s !== null && { durationS: row.duration_s }),
   ...(cardioOf(row) && { cardio: cardioOf(row) }),
+  ...(row.is_drop === 1 && { drop: true }),
   startedAt: row.started_at,
   endedAt: row.ended_at,
 });
@@ -162,8 +164,8 @@ async function insertSet(
   await db.runAsync(
     `INSERT INTO exercise_sets
        (id, exercise_id, user_id, position, weight, unit, reps, to_failure, started_at, ended_at, duration_s,
-        speed_kmh, incline, level, distance_km, calories)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        speed_kmh, incline, level, distance_km, calories, is_drop)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       exerciseId,
@@ -181,6 +183,8 @@ async function insertSet(
       set.cardio?.level ?? null,
       set.cardio?.distanceKm ?? null,
       set.cardio?.calories ?? null,
+      // The first set of an exercise has nothing to drop from.
+      set.drop && position > 0 ? 1 : 0,
     ],
   );
 }

@@ -44,6 +44,8 @@ type DraftSet = {
   reps: string;
   duration: string;
   toFailure: boolean;
+  // Done straight after the set before it, at a lower weight.
+  drop: boolean;
   // A cardio machine's settings (requirement 23), as typed.
   machine: Record<MachineField, string>;
 };
@@ -105,6 +107,7 @@ function toDraft(exercise: LoggedExercise): DraftSet[] {
     reps: set.reps === null ? '' : String(set.reps),
     duration: set.durationS == null ? '' : String(set.durationS),
     toFailure: set.toFailure,
+    drop: set.drop === true,
     machine: machineOf(set.cardio),
   }));
 }
@@ -186,6 +189,7 @@ export default function EditExerciseScreen() {
           duration: last?.duration ?? '',
           machine: last ? { ...last.machine } : noMachine(),
           toFailure: false,
+          drop: false,
         },
       ];
     });
@@ -229,6 +233,7 @@ export default function EditExerciseScreen() {
         unit: weight === null || cardio ? null : set.unit,
         reps: measure === 'time' ? null : reps,
         toFailure: set.toFailure,
+        ...(set.drop && index > 0 && { drop: true }),
         ...(measure === 'time' && typeof duration === 'number' && { durationS: duration }),
         ...(cardio && { cardio: machineDetails(set.machine) }),
       });
@@ -539,6 +544,14 @@ export default function EditExerciseScreen() {
                       label={t('To failure')}
                       onPress={() => changeSet(set.key, { toFailure: !set.toFailure })}
                       selected={set.toFailure}
+                      theme={theme}
+                    />
+                    )}
+                    {!cardio && index > 0 && (
+                    <Chip
+                      label={t('Drop')}
+                      onPress={() => changeSet(set.key, { drop: !set.drop })}
+                      selected={set.drop}
                       theme={theme}
                     />
                     )}

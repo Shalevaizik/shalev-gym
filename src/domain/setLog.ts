@@ -67,6 +67,10 @@ export function parseSetLog(
       : { kind: 'not-understood', reason: 'I didn’t catch the weight and reps. Try “80 kg 10 reps”.' };
   }
 
+  if (reading.sets[0].drop && !previous) {
+    return { kind: 'not-understood', reason: 'There is no set to drop from yet. Say the first set, then “drop 15 kg 8”.' };
+  }
+
   // "10 reps" with nothing about weight keeps the weight of the last set.
   const sets = reading.weightSaid
     ? reading.sets

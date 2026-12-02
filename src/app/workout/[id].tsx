@@ -30,7 +30,7 @@ import {
   startExercise,
   type NewExercise,
 } from '@/data/exerciseRepo';
-import { equipmentHint, equipmentLabel, formatDurationS, formatSetFor, shortSetFor } from '@/domain/equipment';
+import { equipmentHint, equipmentLabel, formatDurationS, shortRoundFor, shortSetFor } from '@/domain/equipment';
 import { suggestNext } from '@/domain/suggestions';
 import type { TrainingWorkout } from '@/domain/training';
 import { checkWeight, typicalKg, type WeightDoubt } from '@/domain/weightCheck';
@@ -41,6 +41,7 @@ import { correctionKey, muscleOf, searchExercises, type MatchContext } from '@/d
 import { bestTranscript, parseExerciseChoice, type ChosenPart } from '@/domain/exerciseChoice';
 import {
   kindOf,
+  lastRound,
   toKg,
   type LoggedExercise,
   type LoggedSet,
@@ -410,7 +411,11 @@ export default function WorkoutScreen() {
         // A weight far from this exercise's usual one was probably misheard: ask first.
         const reference =
           previous?.weight != null && previous.unit ? toKg(previous.weight, previous.unit) : usualKg;
-        const found = command.sets.map((set) => checkWeight(set, reference)).find((d) => d !== null);
+        // A drop is lighter on purpose, so only the sets that aren't drops are checked.
+        const found = command.sets
+          .filter((set) => !set.drop)
+          .map((set) => checkWeight(set, reference))
+          .find((d) => d !== null);
         if (found) {
           haptic.warning();
           setNotice(null);
@@ -420,7 +425,7 @@ export default function WorkoutScreen() {
         return addSets(target, command.sets, command.technique, at);
       }
       case 'repeat':
-        return previous && addSets(target, [previous], null, at);
+        return previous && addSets(target, lastRound(target.sets), null, at);
       case 'undo':
         return undo();
       case 'next-exercise':
@@ -1021,11 +1026,11 @@ export default function WorkoutScreen() {
     <View style={[styles.chips, styles.centerChips]}>
       {previous && (
         <Chip
-          accessibilityLabel={t('Log the same set again: {set}', { set: formatSetFor(previous, kindOf(target)) })}
+          accessibilityLabel={t('Log the same set again: {set}', { set: shortRoundFor(lastRound(target.sets), kindOf(target)) })}
           disabled={saving || speech.listening}
           icon="repeat"
-          label={t('Same again · {set}', { set: shortSetFor(previous, kindOf(target)) })}
-          onPress={() => addSets(target, [previous], null, new Date())}
+          label={t('Same again · {set}', { set: shortRoundFor(lastRound(target.sets), kindOf(target)) })}
+          onPress={() => addSets(target, lastRound(target.sets), null, new Date())}
         />
       )}
       {lastLogged(active) && (
@@ -1229,8 +1234,8 @@ function SetRow({ exercise, onAll, theme }: { exercise: LoggedExercise; onAll: (
               styles.setTile,
               { backgroundColor: index === total - 1 ? theme.surfaceStrong : theme.surface, borderColor: index === total - 1 ? theme.border : 'transparent' },
             ]}>
-            <Text style={[styles.setTileLabel, { color: index === total - 1 ? theme.text : theme.textMuted }]}>
-              {t('SET {n}', { n: index + 1 })}
+            <Text style={[styles.setTileLabel, { color: set.drop ? theme.accent : index === total - 1 ? theme.text : theme.textMuted }]}>
+              {set.drop ? `↓ ${t('DROP')}` : t('SET {n}', { n: index + 1 })}
             </Text>
             <Text numberOfLines={1} style={[styles.setTileValue, { color: theme.text }]}>
               {tile(set)}

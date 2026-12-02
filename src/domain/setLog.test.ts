@@ -120,4 +120,20 @@ describe('cardio sessions', () => {
     expect(cardio('next exercise').kind).toBe('next-exercise');
     expect(cardio('banana').kind).toBe('not-understood');
   });
+
+  it('reads drops, done straight after a set at a lower weight', () => {
+    const drop = (weight: number, reps: number) => ({ ...set(weight, 'kg', reps), drop: true });
+    const previous = set(30, 'kg', 12);
+    expect(sets('30 kg 12 drop 15 kg 8')).toEqual([set(30, 'kg', 12), drop(15, 8)]);
+    expect(sets('30 kg 12 drop set 15 kg 8 drop 10 kg 6')).toEqual([set(30, 'kg', 12), drop(15, 8), drop(10, 6)]);
+    expect(sets('drop set 30 kg 12 15 kg 8 10 kg 6')).toEqual([set(30, 'kg', 12), drop(15, 8), drop(10, 6)]);
+    expect(sets('drop 15 kg 8', previous)).toEqual([drop(15, 8)]);
+    expect(sets('drop to 15 for 8', previous)).toEqual([drop(15, 8)]);
+    expect(sets('dropped to 15 8', previous)).toEqual([drop(15, 8)]);
+    expect(sets('drop set 15 kilos 8 reps', previous)).toEqual([drop(15, 8)]);
+  });
+
+  it('asks for the first set before a drop', () => {
+    expect(parseSetLog('drop 15 kg 8', null).kind).toBe('not-understood');
+  });
 });
