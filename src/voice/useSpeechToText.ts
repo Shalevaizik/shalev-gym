@@ -8,7 +8,7 @@ import { Animated } from 'react-native';
 
 // Words the recognizer should expect, so "reps" isn't heard as "wraps".
 const GYM_WORDS = [
-  'reps', 'sets', 'kg', 'kilos', 'pounds', 'superset', 'drop set', 'pyramid', 'to failure',
+  'reps', 'sets', 'kg', 'kilos', 'pounds', 'superset', 'drop set', 'drop', 'pyramid', 'to failure',
   'bodyweight', 'bench press', 'incline press', 'squat', 'deadlift', 'Romanian deadlift',
   'overhead press', 'lat pulldown', 'cable pushdown', 'cable fly', 'pull-ups', 'chin-ups', 'dips',
   'curls', 'hammer curls', 'lateral raises', 'leg press', 'leg extension', 'leg curl',

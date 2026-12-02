@@ -1,3 +1,4 @@
+import { lastRound } from '../domain/exerciseLog';
 import { parseSetLog } from '../domain/setLog';
 import { migrate, type Db } from './db';
 import {
@@ -154,6 +155,25 @@ describe('exerciseRepo', () => {
     expect(after.sets).toEqual([
       { ...before.sets[1], reps: 9, toFailure: true },
       expect.objectContaining({ weight: 70, reps: 12, startedAt: null, endedAt: null }),
+    ]);
+  });
+
+  it('keeps drops marked on their sets, and counts each one as a set', async () => {
+    const [id] = await startExercise(db, 'alice', 'w1', [{ name: 'Curl', muscle: 'Biceps' }], null, minutes(1), newId);
+    await say(id, '30 kg 12', minutes(2));
+    await say(id, 'drop 15 kg 8', minutes(3));
+    await say(id, 'drop 10 kg 6', minutes(4));
+    const exercise = (await getExercise(db, 'alice', id))!;
+    expect(exercise.sets.map((s) => [s.weight, s.reps, s.drop ?? false])).toEqual([
+      [30, 12, false],
+      [15, 8, true],
+      [10, 6, true],
+    ]);
+    expect(exercise.technique).toBeNull();
+    expect(lastRound(exercise.sets).map((s) => [s.weight, s.drop ?? false])).toEqual([
+      [30, false],
+      [15, true],
+      [10, true],
     ]);
   });
 

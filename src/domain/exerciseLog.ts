@@ -18,6 +18,9 @@ export type ParsedSet = {
   durationS?: number | null;
   // What a cardio machine was set to (requirement 23).
   cardio?: CardioDetails | null;
+  // A drop: done straight after the set before it, lighter and without rest ("30 kg 12, drop to
+  // 15 kg 8"). It counts as a set of its own, and is shown with the set it dropped from.
+  drop?: boolean;
 };
 
 // A 20 kg plate is the 45 lb plate, so "two plates" means two of whichever the trainer uses.
@@ -80,6 +83,7 @@ export type Token =
   | { type: 'side' }
   | { type: 'timeunit'; seconds: number }
   | { type: 'technique'; technique: Technique }
+  | { type: 'drop' }
   | { type: 'superset' }
   | { type: 'separator'; text: string }
   | { type: 'word'; text: string };
@@ -216,6 +220,8 @@ export function tokenize(text: string): Token[] {
     else if (word in TIME_UNITS) tokens.push({ type: 'timeunit', seconds: TIME_UNITS[word] });
     else if (word === 'pyramid') tokens.push({ type: 'technique', technique: 'pyramid' });
     else if (word === 'dropset') tokens.push({ type: 'technique', technique: 'drop set' });
+    else if (word === 'drop' || word === 'dropped' || word === 'drops' || word === 'dropping')
+      tokens.push({ type: 'drop' });
     else if (word === 'superset' || word === 'supersets') tokens.push({ type: 'superset' });
     else if (word === 'followed' && words[i] === 'by') {
       tokens.push({ type: 'separator', text: 'followed by' });
@@ -301,6 +307,9 @@ export function readSets(
   let weight: { value: number; unit: WeightUnit } | null | undefined;
   let pendingCount: number | null = null;
   const waitingForWeight: ParsedSet[] = [];
+  // "drop 15 kg 8": the next set is a drop. "drop set 30 kg 12 15 kg 8": every set after the first is.
+  let dropNext = false;
+  let dropRun = false;
   const hasUnit = stream.some(
     (t) => t.type === 'unit' || t.type === 'bodyweight' || t.type === 'plates' || t.type === 'side',
   );
@@ -314,6 +323,8 @@ export function readSets(
         toFailure,
       };
       if (durationS !== undefined) set.durationS = durationS;
+      if (dropNext || (dropRun && sets.length > 0)) set.drop = true;
+      dropNext = false;
       if (weight === undefined) waitingForWeight.push(set);
       sets.push(set);
     }
@@ -349,7 +360,12 @@ export function readSets(
     const next = stream[i + 1];
     const after = stream[i + 2];
 
-    if (token.type === 'technique') technique = token.technique;
+    if (token.type === 'technique' && token.technique === 'drop set') {
+      // "drop set" before the sets starts a drop set; after a set it means "drop".
+      if (sets.length > 0) dropNext = true;
+      else dropRun = true;
+    } else if (token.type === 'drop') dropNext = true;
+    else if (token.type === 'technique') technique = token.technique;
     else if (token.type === 'bodyweight') setWeight(null);
     else if (token.type === 'failure') {
       const last = sets[sets.length - 1];
@@ -374,6 +390,14 @@ export function readSets(
         // "two plates": per side, in the trainer's usual plates.
         setWeight({ value: token.value * PLATE[defaultUnit], unit: defaultUnit });
         i += 1;
+      } else if (
+        mode === 'set' &&
+        dropNext &&
+        (next?.type === 'num' || (next?.type === 'times' && after?.type === 'num'))
+      ) {
+        // "drop 15 8", "drop to 15 for 8": a drop says its new weight first.
+        setWeight({ value: token.value, unit: weight?.unit ?? defaultUnit });
+        if (next?.type === 'times') i += 1;
       } else if (mode === 'time' && next?.type !== 'reps' && next?.type !== 'times' && next?.type !== 'sets') {
         const failure = next?.type === 'failure';
         push(null, pendingCount ?? 1, failure, token.value * barePerSecond);
@@ -421,6 +445,10 @@ export function readSets(
     }
   }
 
+  // In a whole exercise said at once, the first set has nothing to drop from.
+  if (mode === 'log' && sets[0]?.drop) delete sets[0].drop;
+  // While logging an exercise set by set, "drop set 15 kg 8" alone is a drop of the set before.
+  if (mode === 'set' && dropRun && sets.length === 1) sets[0].drop = true;
   const weightSaid = weight !== undefined;
   const weightOnly = sets.length === 0 && weight !== undefined && weight !== null;
   if (!technique && sets.length >= 3) {
@@ -569,6 +597,24 @@ export type LoggedExercise = {
   routineId?: string | null;
   sets: LoggedSet[];
 };
+
+// The last set and the drops done straight after it: what "Same again" repeats.
+export function lastRound<T extends ParsedSet>(sets: T[]): ParsedSet[] {
+  let start = sets.length - 1;
+  while (start > 0 && sets[start].drop) start--;
+  return sets.slice(Math.max(start, 0)).map((set, k) => {
+    const copy: ParsedSet = {
+      weight: set.weight,
+      unit: set.unit,
+      reps: set.reps,
+      toFailure: set.toFailure,
+      ...(set.durationS != null && { durationS: set.durationS }),
+      ...(set.cardio && { cardio: set.cardio }),
+    };
+    if (k > 0) copy.drop = true;
+    return copy;
+  });
+}
 
 // The equipment and measure of a saved exercise, or null when it was saved before they existed.
 export function kindOf(exercise: Pick<LoggedExercise, 'name' | 'equipment' | 'measure' | 'barKg'>) {

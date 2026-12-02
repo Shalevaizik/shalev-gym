@@ -290,10 +290,16 @@ function formatEffort(set: ParsedSet, kind: ExerciseKind | null): string {
 }
 
 export function formatSetFor(set: ParsedSet, kind: ExerciseKind | null): string {
+  const drop = set.drop ? `↓ ${t('Drop')} · ` : '';
   const load = formatLoad(set, kind);
   const effort = formatEffort(set, kind);
-  if (load && effort) return `${load}${set.durationS != null ? ' · ' : ' × '}${effort}`;
-  return load || effort || t('Set');
+  if (load && effort) return `${drop}${load}${set.durationS != null ? ' · ' : ' × '}${effort}`;
+  return drop + (load || effort || t('Set'));
+}
+
+// A set and the drops done straight after it, on one line: "30 kg × 12 → 15 kg × 8".
+export function shortRoundFor(sets: ParsedSet[], kind: ExerciseKind | null): string {
+  return sets.map((set) => shortSetFor({ ...set, drop: false }, kind)).join(' → ');
 }
 
 // A short form that fits on a chip: "20/side × 10", "2×20=40 kg × 10", "BW · 45 s".
@@ -309,6 +315,7 @@ export function shortSetFor(set: ParsedSet, kind: ExerciseKind | null): string {
   else if (kind?.equipment === 'bodyweight') load = set.weight === 0 ? t('BW') : `${t('BW')}+${trim(set.weight)} ${set.unit}`;
   else load = `${trim(set.weight)} ${set.unit}`;
   const arms = kind?.oneArm ? ` ${t('each')}` : '';
+  if (set.drop) load = `↓ ${load}`;
   if (set.durationS != null) return `${load} · ${formatDurationS(set.durationS)}${arms}`;
   return set.reps === null ? load : `${load} × ${set.reps}${arms}`;
 }

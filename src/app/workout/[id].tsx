@@ -31,7 +31,7 @@ import {
   startExercise,
   type NewExercise,
 } from '@/data/exerciseRepo';
-import { equipmentHint, equipmentLabel, formatDurationS, formatSetFor, shortSetFor } from '@/domain/equipment';
+import { equipmentHint, equipmentLabel, formatDurationS, shortRoundFor, shortSetFor } from '@/domain/equipment';
 import { suggestNext } from '@/domain/suggestions';
 import type { TrainingWorkout } from '@/domain/training';
 import { checkWeight, typicalKg, type WeightDoubt } from '@/domain/weightCheck';
@@ -42,6 +42,7 @@ import { correctionKey, muscleOf, searchExercises, type MatchContext } from '@/d
 import { bestTranscript, parseExerciseChoice, type ChosenPart } from '@/domain/exerciseChoice';
 import {
   kindOf,
+  lastRound,
   toKg,
   type LoggedExercise,
   type LoggedSet,
@@ -456,7 +457,11 @@ export default function WorkoutScreen() {
         // A weight far from this exercise's usual one was probably misheard: ask first.
         const reference =
           previous?.weight != null && previous.unit ? toKg(previous.weight, previous.unit) : usualKg;
-        const found = command.sets.map((set) => checkWeight(set, reference)).find((d) => d !== null);
+        // A drop is lighter on purpose, so only the sets that aren't drops are checked.
+        const found = command.sets
+          .filter((set) => !set.drop)
+          .map((set) => checkWeight(set, reference))
+          .find((d) => d !== null);
         if (found) {
           haptic.warning();
           setNotice(null);
@@ -466,7 +471,7 @@ export default function WorkoutScreen() {
         return addSets(target, command.sets, command.technique, at);
       }
       case 'repeat':
-        return previous && addSets(target, [previous], null, at);
+        return previous && addSets(target, lastRound(target.sets), null, at);
       case 'undo':
         return undo();
       case 'next-exercise':
@@ -743,8 +748,13 @@ export default function WorkoutScreen() {
   // smaller record button and tighter spacing; tall phones get a bigger one. While the keyboard is
   // open, the record button steps aside so the typing box stays above the keyboard.
 
+  // Inside the middle box: tighter when the box itself is small.
   const compact = height < 700 || (stageHeight > 0 && stageHeight < 340);
-  const gap = compact ? 10 : 14;
+  // Around the box: decided by the phone and the keyboard only, never by the box's own height. The
+  // box fills what this spacing leaves, so letting its height change the spacing made the screen
+  // switch back and forth many times a second (it shook while the keyboard was open).
+  const tight = height < 700 || keyboardOpen;
+  const gap = tight ? 10 : 14;
   // About 270 points of the box go to the exercise name, hints and spacing; the record button gets
   // the rest, between 64 (smallest phones) and 116 (tall phones).
   const micSize = stageHeight > 0 ? Math.round(Math.max(64, Math.min(116, (stageHeight - 270) / 1.25))) : 96;
@@ -1057,12 +1067,12 @@ export default function WorkoutScreen() {
   const quickActions = mode === 'sets' && target && !doubt && !keyboardOpen && !confirmingEnd && (
     <View style={styles.actionRow}>
       <ActionPill
-        accessibilityLabel={previous ? t('Log the same set again: {set}', { set: formatSetFor(previous, kindOf(target)) }) : undefined}
+        accessibilityLabel={previous ? t('Log the same set again: {set}', { set: shortRoundFor(lastRound(target.sets), kindOf(target)) }) : undefined}
         disabled={busyOrListening || !previous}
         grow={1}
         icon="repeat"
         label={t('Same again')}
-        onPress={() => previous && addSets(target, [previous], null, new Date())}
+        onPress={() => previous && addSets(target, lastRound(target.sets), null, new Date())}
         theme={theme}
       />
       <ActionPill
@@ -1173,7 +1183,7 @@ export default function WorkoutScreen() {
           the app's top bar, so there is one way back: minimise. */}
       <Stack.Screen options={{ headerShown: false }} />
       <Glow left={10} top={height * 0.28} opacity={0.14} />
-      <View style={[styles.live, { gap, paddingTop: insets.top + (compact ? 10 : 14), paddingBottom: compact ? 10 : 14 }]}>
+      <View style={[styles.live, { gap, paddingTop: insets.top + (tight ? 10 : 14), paddingBottom: tight ? 10 : 14 }]}>
         {/* Design v2 header: minimise (leave while the workout keeps running) · the clock ·
             Exercises (the session log) · End (coral, asks first). */}
         <View style={styles.topBar}>
@@ -1199,7 +1209,7 @@ export default function WorkoutScreen() {
             <Text
               accessibilityLabel={t('Elapsed time {time}', { time: formatDuration(durationMs(workout, now)) })}
               numberOfLines={1}
-              style={[styles.clock, compact && styles.clockCompact, { color: theme.text }]}>
+              style={[styles.clock, tight && styles.clockCompact, { color: theme.text }]}>
               {formatClock(durationMs(workout, now))}
             </Text>
             <Text numberOfLines={1} style={[styles.started, { color: theme.textMuted }]}>
@@ -1296,7 +1306,7 @@ export default function WorkoutScreen() {
         {recordButton}
 
         {!keyboardOpen && confirmingEnd && (
-            <View style={[styles.endBox, { borderColor: theme.border, backgroundColor: theme.surface, gap: compact ? 8 : 10 }]}>
+            <View style={[styles.endBox, { borderColor: theme.border, backgroundColor: theme.surface, gap: tight ? 8 : 10 }]}>
               <Text style={[styles.confirmText, { color: theme.text }]}>{t('End this workout?')}</Text>
               <Text style={[styles.confirmNote, { color: theme.textMuted }]}>
                 {t('{exercises}, {sets} in {time}.', {
@@ -1358,8 +1368,8 @@ function SetRow({ exercise, onAll, theme }: { exercise: LoggedExercise; onAll: (
               styles.setTile,
               { backgroundColor: index === total - 1 ? theme.surfaceStrong : theme.surface, borderColor: index === total - 1 ? theme.border : 'transparent' },
             ]}>
-            <Text style={[styles.setTileLabel, { color: index === total - 1 ? theme.text : theme.textMuted }]}>
-              {t('SET {n}', { n: index + 1 })}
+            <Text style={[styles.setTileLabel, { color: set.drop ? theme.accent : index === total - 1 ? theme.text : theme.textMuted }]}>
+              {set.drop ? `↓ ${t('DROP')}` : t('SET {n}', { n: index + 1 })}
             </Text>
             <Text numberOfLines={1} style={[styles.setTileValue, { color: theme.text }]}>
               {tile(set)}

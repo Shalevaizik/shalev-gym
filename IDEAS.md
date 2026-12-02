@@ -53,6 +53,22 @@ Why: the gym apps Shalev tried that suggest a daily workout mostly fill a preset
   - Before using any model: check its license (some are personal or non-commercial use only), test its quality on real voice and video, and compare running costs (Hugging Face paid hosting vs. a small model on the phone).
   - Optional: finish the Hugging Face connector sign-in on claude.ai (Settings → Connectors) so Claude can search and compare models.
 
+- 2026-12-01: Show my PR (personal record) for an exercise as soon as I start it, so I know what to beat. For 1.4.0 (Shalev, 2026-12-01): option B with "Last time".
+  - The app already works out PRs per exercise (Analyse → Progress, `src/domain/progress.ts`): the heaviest load for weighted exercises (counting the bar, both dumbbells, both arms), the longest time for timed ones, and the most reps for bodyweight without a body weight entered. The same PR would show here.
+  - Ways to show it (**B chosen**):
+    - **A. Record line:** one small line under the exercise name: "🏆 PR 30/side × 6 · 12 Oct". Tap it to open that exercise's progress chart.
+    - **B. PR tile in the set row (chosen):** a lime-outlined tile at the end of the sideways set tiles ("PR 30×6"), so each set is laid out next to the target. When a set beats it, the tile turns into "NEW PR" with a short vibration.
+    - **C. Progress bar:** a thin bar under the name showing today's best set against the PR (e.g. 25 of 30 kg), filling up as the sets get heavier.
+  - **Two kinds of PR** (Shalev, 2026-12-01):
+    - **Weight PR:** the heaviest weight ever lifted on the exercise, at any reps (e.g. 30/side × 6).
+    - **Reps PR:** the most reps ever done at a given weight (e.g. at 25/side, best 12 reps). Beating it at a lighter weight is a PR too.
+    - The PR tile shows the weight PR, and under it the reps PR **at the weight you're using now**, e.g. "🏆 PR 30×6" and "at 25: best ×12". Once you log a set at a new weight, the reps line follows that weight.
+    - A set counts as a **New PR** if it's heavier than ever, or has more reps than ever at that weight. The tile says which one: "NEW PR · weight" or "NEW PR · reps".
+    - Timed exercises (e.g. plank): the PR is the longest time. Bodyweight without added weight: the most reps.
+  - Whichever is chosen: a short **"New PR" moment** (tile or banner, plus a vibration) when a set beats the record, and the PR is also marked in the Session log and the workout summary.
+  - **"Last time" (chosen, shown with B):** (e.g. "Last time 27.5 × 8, 3 days ago"), often more useful than the PR for picking today's working weight.
+  - Keep it simple: one line or one tile, details one tap away. A new exercise with no history shows nothing (or "First time").
+
 ## Design
 
 Not in 1.3.0: design changes come in a future version (Shalev, 2026-11-23).
@@ -75,6 +91,18 @@ Not in 1.3.0: design changes come in a future version (Shalev, 2026-11-23).
   - **A recovery view** (reference 4, a dark screen): the body coloured by how recently each muscle was trained, with "days since your last workout" and "fresh muscle groups" counts, and a Start workout button. Fits the guiding principle (flexibility first) and the Smart workout: the user sees which muscles are ready before choosing today's workout. 
   - Fits the Design idea above: dark background, one accent colour for the worked muscles.
   - References 1–3 are stock images (Adobe Stock and Alamy watermarks) and reference 4 is from another app: use them for style only. The body drawing must be drawn for this app or come from a source that's free to use. (1.4.0)
+- 2026-11-30: Simpler screens and navigation (UX review of Design D, Keep it simple principle). Chosen by Shalev; for 1.4.0.
+  - **Start a workout in one tap.** "Start a new workout" on Home goes straight into the workout. Smart workout appears there as a choice only once it exists; Previous workouts stays under the Workouts tab.
+  - **One navigation system.** Drop the ☰ menu: profile and settings open from a small round avatar in the top corner of Home.
+  - **Profile reminder as a slim one-line banner** (or shown after the first workout), not a big card at the top of Home.
+  - **One number per graphic.** The weekly ring shows workouts only; sets go in a small line of text under it.
+  - **Workout screen: fewer actions at once** (9 today). The main record button alone at the centre; "Same again" and "Undo" side by side on one row; typing behind a small keyboard icon instead of a permanent text box; Next exercise and End workout at the bottom.
+    - The record button stays the round mic for now (Shalev, 2026-11-30). Other shapes discussed for later: a dumbbell-shaped button with a mic in the handle, a wide "hold to talk" bar, or the "next set" tile as the record target.
+  - **Say it once.** Drop the "Last: …" line under the set tiles: the tiles and the Same again button already show the last set.
+  - **One way into the session log.** Keep the **Session log** button; remove the "All sets" link on the exercise card.
+  - **The "next" set tile adds a set by hand.** Tapping it opens a quick number pad pre-filled with the last set; adjust and save. The pad has a **decimal point** (e.g. 22.5 kg). This replaces the text box for manual entry.
+  - **Instructions only while warming up.** The hint ("Say '8 reps', 'same again'…") shows during the warm-up sets and disappears once the user reaches their working weight for that exercise (known from their history). For a new exercise with no history, it shows for the first few sets.
+  - **Bigger rest timer right after a set**, since that's what the user looks at between sets; it shrinks back when the next set starts.
 
 ## Coming soon
 
@@ -89,5 +117,6 @@ Not in 1.3.0: design changes come in a future version (Shalev, 2026-11-23).
 
 Ideas that were discussed and set aside for now, with the reason.
 
+- 2026-11-30: Skip the exercise confirmation when the app is sure (start right away, with a few seconds to tap "Change"). Set aside: voice recognition still mishears often in the gym (background noise, accent), so the confirmation step is still needed. Revisit once recognition is more reliable (e.g. after the speech improvements or AI voice logging).
 - Eat section (nutrition tracking): "Coming soon" button is in place; details to be decided.
 - Syncing workouts online (Supabase): planned for Phase 2, so workouts aren't only on one phone.

@@ -8,15 +8,11 @@ Bugs are collected in [BUGS.md](BUGS.md). When a version is built, the bugs fixe
 
 The version number lives in `app.json` (`expo.version`) and is shown by the phone in the app's settings. Each finished version also gets a label (tag) on GitHub, e.g. `v1.2.0`, so it can always be found and opened again. Android's internal build number (`versionCode`) is separate and goes up automatically with each production build.
 
-## 1.5.0: next
+## 1.4.0: next
 
-Nothing planned yet.
+In progress. Planned: the open bugs in BUGS.md (the Start button covering the week strip, and changing equipment before the first set), the PR tile with "Last time" on the workout screen (IDEAS.md, 2026-12-01), the simpler screens and navigation (IDEAS.md, 2026-11-30), the design session's choices (design canvas: https://claude.ai/artifact/MiQ1ZUC1waYJpFzef6hUi5) and requirement 25 (the anatomical body map with detailed muscles). Where the 2026-11-30 list and the design canvas approved on 2026-12-01 differ (the workout screen's buttons), the canvas wins. 1.4.0 is a new build (version 1.4.0 in `app.json`), not an automatic update to 1.3.0 (Shalev, 2026-12-02).
 
-## 1.4.0: built 2026-12-02
-
-Started 2026-11-26, built for Android on 2026-12-02 (EAS preview build). GitHub label `v1.4.0`. The design session (design canvas, row "v2 · lime + violet, review fixes": https://claude.ai/artifact/MiQ1ZUC1waYJpFzef6hUi5) and requirement 25 (the anatomical body map with detailed muscles). This build needs a new install: it is version 1.4.0, so it no longer takes the 1.3.0 automatic updates.
-
-What's in it:
+Done so far:
 
 - Design D, dark only (2026-11-28): every screen uses the new theme (near-black, lime accent, milky glass tiles, Space Grotesk headings). The start screen shows this week's ring (workouts of 4, sets of 80) and the Sunday to Saturday week, a full-width "Start a new workout" button and a tab bar (Home, Workouts, Analyse, Eat and Challenge coming soon). The workout screen shows the current exercise's sets as a row of tiles that scrolls sideways. The weekly goals (4 workouts, 80 sets) are fixed until a goal setting exists.
 - Design v2, step 1: colours and styles (2026-12-02): lime for actions, violet for information, coral-red only for warnings; tiles on fixed dark steps (background, tile, raised, border); one status scale (grey neglected, violet maintaining, lime growing, coral-red overtrained); three roundings (12 small, 22 tiles, pills for main buttons). The tab bar is Home, Workouts and Analyse: the "coming soon" Eat and Challenge tabs are hidden until they exist.
@@ -30,9 +26,6 @@ What's in it:
 - Expo packages updated to the latest SDK 58 patches (expo, expo-router, @expo/metro-runtime).
 - Still English only; the new text has no Hebrew yet (Hebrew is for a later version).
 
-Bugs fixed:
-
-- 2026-12-02: Tapping the body map in a browser selected nothing (the click's position was read the phone's way). Fixed before the build.
 
 ## 1.3.0: built 2026-11-26
 

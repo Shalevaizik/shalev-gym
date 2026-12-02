@@ -101,7 +101,9 @@ describe('parseExerciseLog', () => {
       technique: 'pyramid',
     });
     expect(only('pyramid leg press 100 kg 12 10 8').technique).toBe('pyramid');
-    expect(only('curls drop set 15 kg 10 10 kg 8').technique).toBe('drop set');
+    const dropSet = only('curls drop set 15 kg 10 10 kg 8');
+    expect(dropSet.technique).toBeNull();
+    expect(dropSet.sets.map((s) => s.drop ?? false)).toEqual([false, true]);
   });
 
   it('reads supersets (requirement 7a)', () => {

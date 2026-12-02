@@ -155,6 +155,10 @@ const MIGRATIONS: Migration[] = [
   );
   CREATE INDEX routines_user ON routines (user_id, updated_at DESC);
   `,
+  // Drop sets: a set done straight after the one before it, at a lower weight, is marked as its drop.
+  `
+  ALTER TABLE exercise_sets ADD COLUMN is_drop INTEGER NOT NULL DEFAULT 0 CHECK (is_drop IN (0, 1));
+  `,
 ];
 
 // Upgrades the database to the latest version, or only up to `upTo` versions (for tests).
