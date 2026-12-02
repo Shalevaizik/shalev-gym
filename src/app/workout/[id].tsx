@@ -71,6 +71,7 @@ import { ExerciseConfirm } from '@/ui/ExerciseConfirm';
 import { haptic } from '@/ui/haptics';
 import { MicButton } from '@/ui/MicButton';
 import { Glow } from '@/ui/Glow';
+import { QuickSet } from '@/ui/QuickSet';
 import { RestTimer } from '@/ui/RestTimer';
 import { FONT, RADIUS, type Theme, useTheme } from '@/ui/theme';
 import { useSpeechToText } from '@/voice/useSpeechToText';
@@ -146,6 +147,11 @@ export default function WorkoutScreen() {
   // trainer skipped (by the end time of the set it follows), so the ring stays hidden until the next set.
   const [restChange, setRestChange] = useState<{ name: string; seconds: number } | null>(null);
   const [skippedRest, setSkippedRest] = useState<string | null>(null);
+  // IDEAS 2026-11-30, simpler workout screen: typing hides behind a keyboard button, the "next" set
+  // tile opens a number pad, and "Set 7 saved" shows only for a few seconds after a set.
+  const [typing, setTyping] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const restNotified = useRef<string | null>(null);
   const userId = user?.id;
   const inProgress = workout?.endedAt === null;
@@ -384,8 +390,10 @@ export default function WorkoutScreen() {
     try {
       await logSets(db, userId, exercise.id, sets, technique, at, randomUUID);
       await refresh();
-      // The "Last:" line under the logging area confirms what was saved (requirement 22c).
+      // "Set 7 saved" confirms what was saved for a few seconds (requirement 22c).
       setNotice(null);
+      setSavedAt(Date.now());
+      setQuickOpen(false);
       haptic.success();
       if (active.length > 1) setTargetIndex((active.indexOf(exercise) + 1) % active.length);
     } catch {
@@ -773,6 +781,13 @@ export default function WorkoutScreen() {
         )
       : null;
   const previous = target?.sets.at(-1) ?? null;
+  // Instructions only while warming up (IDEAS 2026-11-30): before the first set, and until a set
+  // reaches about this exercise's usual working weight; with no weight history, the first few sets.
+  const previousKg = previous?.weight != null && previous.unit ? toKg(previous.weight, previous.unit) : null;
+  const warmingUp =
+    !target ||
+    target.sets.length === 0 ||
+    (usualKg !== null && usualKg > 0 ? previousKg === null || previousKg < usualKg * 0.9 : target.sets.length < 3);
   const showMic = !keyboardOpen;
 
   const noticeView = shownNotice && (
@@ -969,8 +984,17 @@ export default function WorkoutScreen() {
             theme={theme}
           />
         ))}
-        {active.length === 1 && target.sets.length > 0 && !keyboardOpen && (
-          <SetRow exercise={target} onAll={openLog} theme={theme} />
+        {active.length === 1 && !keyboardOpen && (
+          <SetRow
+            exercise={target}
+            onAdd={() => {
+              haptic.select();
+              if (speech.listening) speech.cancel();
+              setTyping(false);
+              setQuickOpen(true);
+            }}
+            theme={theme}
+          />
         )}
         {/* The middle of the box (design v2): the big listening mic while recording, the rest ring
             between sets, otherwise a short hint. Record set itself is the lime button at the bottom. */}
@@ -996,6 +1020,7 @@ export default function WorkoutScreen() {
         {!doubt &&
           (transcript ||
             (!rest &&
+            warmingUp &&
             hint(
               target.sets.length > 0
                 ? cardio
@@ -1064,7 +1089,7 @@ export default function WorkoutScreen() {
   // Design v2, bottom of the screen: Same again · Undo · Next exercise in one row (used after almost
   // every set, so always visible), and under it the big lime Record set button, where the thumb is.
   const busyOrListening = saving || speech.listening;
-  const quickActions = mode === 'sets' && target && !doubt && !keyboardOpen && !confirmingEnd && (
+  const quickActions = mode === 'sets' && target && !doubt && !keyboardOpen && !confirmingEnd && !quickOpen && (
     <View style={styles.actionRow}>
       <ActionPill
         accessibilityLabel={previous ? t('Log the same set again: {set}', { set: shortRoundFor(lastRound(target.sets), kindOf(target)) }) : undefined}
@@ -1093,7 +1118,7 @@ export default function WorkoutScreen() {
     </View>
   );
 
-  const recordButton = mode === 'sets' && target && !doubt && !keyboardOpen && !confirmingEnd && (
+  const recordButton = mode === 'sets' && target && !doubt && !keyboardOpen && !confirmingEnd && !quickOpen && (
     <Pressable
       accessibilityHint={speech.listening ? t('Stops listening and saves what you said') : t('Tap, then say the set')}
       accessibilityLabel={
@@ -1137,10 +1162,12 @@ export default function WorkoutScreen() {
   );
 
   // What was just saved (design v2): "Set 7 saved · 20/side × 8", or the last set in another exercise.
+  const justSaved = savedAt !== null && now.getTime() - savedAt < 5000;
   const savedLine =
     latest &&
     !shownNotice &&
     (mode === 'sets' && active.some((e) => e.id === latest.exercise.id) ? (
+      justSaved && (
       <View accessibilityLiveRegion="polite" style={[styles.saved, { backgroundColor: theme.surfaceStrong, borderColor: theme.border }]}>
         <View style={[styles.savedCheck, { backgroundColor: theme.accent }]}>
           <Ionicons color={theme.onAccent} name="checkmark" size={14} />
@@ -1158,6 +1185,7 @@ export default function WorkoutScreen() {
               })}
         </Text>
       </View>
+      )
     ) : (
       <Text accessibilityLiveRegion="polite" numberOfLines={1} style={[styles.last, { color: theme.textMuted }]}>
         <Ionicons color={theme.accent} name="checkmark-circle" size={14} />{' '}
@@ -1268,12 +1296,24 @@ export default function WorkoutScreen() {
         {noticeView}
         {savedLine}
 
-        {mode !== 'confirm' && (
+        {quickOpen && mode === 'sets' && target && (
+          <QuickSet
+            cardio={target.equipment === 'cardio'}
+            last={previous}
+            measure={target.measure === 'time' ? 'time' : 'reps'}
+            onCancel={() => setQuickOpen(false)}
+            onSave={(set) => addSets(target, [set], null, new Date())}
+            setNumber={target.sets.length + 1}
+          />
+        )}
+
+        {(mode === 'choose' || (mode === 'sets' && typing && !quickOpen)) && (
           <View style={styles.typeRow}>
             <TextInput
               accessibilityLabel={mode === 'sets' ? t('Type a set') : t('Type the exercise name')}
               autoCapitalize="none"
               autoCorrect={false}
+              autoFocus={mode === 'sets'}
               editable={!speech.listening}
               id="exercise-text"
               onChangeText={setTyped}
@@ -1293,6 +1333,20 @@ export default function WorkoutScreen() {
                 variant="secondary"
               />
             </View>
+            {mode === 'sets' && (
+              <Pressable
+                accessibilityLabel={t('Close typing')}
+                accessibilityRole="button"
+                hitSlop={6}
+                onPress={() => {
+                  setTyping(false);
+                  setTyped('');
+                  Keyboard.dismiss();
+                }}
+                style={({ pressed }) => [styles.keyButton, { borderColor: theme.border }, pressed && styles.pressed]}>
+                <Ionicons color={theme.textMuted} name="close" size={22} />
+              </Pressable>
+            )}
           </View>
         )}
 
@@ -1303,7 +1357,25 @@ export default function WorkoutScreen() {
         )}
 
         {quickActions}
-        {recordButton}
+        {recordButton && (
+          <View style={styles.recordRow}>
+            {!speech.listening && !typing && (
+              <Pressable
+                accessibilityHint={t('Type a set instead of saying it')}
+                accessibilityLabel={t('Type')}
+                accessibilityRole="button"
+                android_ripple={{ color: theme.ripple }}
+                onPress={() => {
+                  haptic.select();
+                  setTyping(true);
+                }}
+                style={({ pressed }) => [styles.keyButton, styles.keyButtonBig, { borderColor: theme.border, backgroundColor: theme.surface }, pressed && styles.pressed]}>
+                <Ionicons color={theme.text} name="keypad-outline" size={22} />
+              </Pressable>
+            )}
+            {recordButton}
+          </View>
+        )}
 
         {!keyboardOpen && confirmingEnd && (
             <View style={[styles.endBox, { borderColor: theme.border, backgroundColor: theme.surface, gap: tight ? 8 : 10 }]}>
@@ -1332,8 +1404,9 @@ export default function WorkoutScreen() {
 
 // The sets of the exercise in progress, as one row of tiles that scrolls sideways (design D): the
 // newest set and the "next" tile stay in view on the right, older ones slide off to the left, so the
-// screen never grows however many sets are done. "All sets" opens the Session log.
-function SetRow({ exercise, onAll, theme }: { exercise: LoggedExercise; onAll: () => void; theme: Theme }) {
+// screen never grows however many sets are done. Tapping the "next" tile adds a set by hand. Every
+// set is in the session log (the Exercises button), the one way into it.
+function SetRow({ exercise, onAdd, theme }: { exercise: LoggedExercise; onAdd: () => void; theme: Theme }) {
   const row = useRef<ComponentRef<typeof ScrollView>>(null);
   const trim = (n: number) => String(Math.round(n * 10) / 10);
   const tile = (set: LoggedSet) =>
@@ -1347,12 +1420,15 @@ function SetRow({ exercise, onAll, theme }: { exercise: LoggedExercise; onAll: (
     <View style={styles.setRowBox}>
       <View style={styles.setRowHeader}>
         <Text style={[styles.setRowCount, { color: theme.textMuted }]}>
-          <Text style={{ color: theme.text, fontWeight: '700' }}>{count(total, 'set')}</Text>
-          {total > 4 ? ` · ${t('swipe for earlier')}` : ''}
+          {total === 0 ? (
+            t('No sets yet · tap “next” to add one by hand')
+          ) : (
+            <>
+              <Text style={{ color: theme.text, fontWeight: '700' }}>{count(total, 'set')}</Text>
+              {total > 4 ? ` · ${t('swipe for earlier')}` : ''}
+            </>
+          )}
         </Text>
-        <Pressable accessibilityRole="button" hitSlop={10} onPress={onAll}>
-          <Text style={[styles.setRowAll, { color: theme.accent }]}>{t('All sets')}</Text>
-        </Pressable>
       </View>
       <ScrollView
         ref={row}
@@ -1376,10 +1452,18 @@ function SetRow({ exercise, onAll, theme }: { exercise: LoggedExercise; onAll: (
             </Text>
           </View>
         ))}
-        <View style={[styles.setTile, styles.setTileNext, { borderColor: theme.accent }]}>
+        <Pressable
+          accessibilityHint={t('Opens a number pad to add this set by hand')}
+          accessibilityLabel={t('Add set {n}', { n: total + 1 })}
+          accessibilityRole="button"
+          hitSlop={6}
+          onPress={onAdd}
+          style={({ pressed }) => [styles.setTile, styles.setTileNext, { borderColor: theme.accent }, pressed && styles.pressed]}>
           <Text style={[styles.setTileLabel, { color: theme.accent }]}>{t('SET {n}', { n: total + 1 })}</Text>
-          <Text style={[styles.setTileValue, { color: theme.textMuted }]}>{t('next')}</Text>
-        </View>
+          <Text style={[styles.setTileValue, { color: theme.textMuted }]}>
+            <Ionicons color={theme.accent} name="add" size={14} /> {t('next')}
+          </Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
@@ -1516,7 +1600,6 @@ const styles = StyleSheet.create({
   setRowBox: { gap: 6 },
   setRowHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   setRowCount: { fontSize: 12 },
-  setRowAll: { fontSize: 12, fontWeight: '700' },
   setRowContent: { gap: 6, paddingRight: 2 },
   setTile: { width: 62, paddingVertical: 8, borderRadius: RADIUS.small, borderWidth: 1, alignItems: 'center' },
   setTileNext: { borderStyle: 'dashed', borderWidth: 1.5 },
@@ -1552,6 +1635,7 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
   disabled: { opacity: 0.45 },
   record: {
+    flexGrow: 1,
     minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1563,6 +1647,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   recordText: { fontSize: 20, fontFamily: FONT.display, flexShrink: 1 },
+  recordRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  keyButton: { width: 44, height: 44, borderWidth: 1, borderRadius: RADIUS.small, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  keyButtonBig: { width: 56, height: 64, borderRadius: RADIUS.pill },
   saved: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: RADIUS.small, paddingHorizontal: 12, paddingVertical: 10 },
   savedCheck: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   savedText: { flex: 1, fontSize: 15, fontWeight: '600', textAlign: 'left' },

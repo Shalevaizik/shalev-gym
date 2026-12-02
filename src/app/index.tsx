@@ -11,7 +11,7 @@ import { dismissWeightReminder, getProfile } from '@/data/profileRepo';
 import { closeStaleWorkout, getActiveWorkout, startWorkout } from '@/data/workoutRepo';
 import { needsWeightReminder, type Profile } from '@/domain/profile';
 import { formatMonth, monthKey, shiftMonth, type TrainingWorkout } from '@/domain/training';
-import { WEEKLY_SET_GOAL, WEEKLY_WORKOUT_GOAL, weekOf } from '@/domain/week';
+import { trainingMinutes, weekOf } from '@/domain/week';
 import type { Workout } from '@/domain/workout';
 import { workoutTitle } from '@/domain/workoutTitle';
 import { dateLocale, t } from '@/i18n/core';
@@ -86,6 +86,8 @@ export default function Start() {
             startedAt: w.startedAt,
             title: w.title ?? workoutTitle(w.exercises.map((e) => ({ name: e.name, muscle: e.muscle, sets: e.sets.length }))),
             sets: w.exercises.reduce((n, e) => n + e.sets.length, 0),
+            weightsMin: trainingMinutes(w).weights,
+            cardioMin: trainingMinutes(w).cardio,
           })),
         now,
       ),
@@ -201,14 +203,27 @@ export default function Start() {
           )}
 
           <View style={[styles.card, styles.ringCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            {/* One number per graphic (IDEAS 2026-11-30): the ring is workouts; sets are a line under it. */}
-            <WeekRing workoutGoal={WEEKLY_WORKOUT_GOAL} workouts={week.workouts} />
-            <Text style={[styles.legendText, { color: theme.textMuted }]}>
-              {t('Sets this week')}{' '}
-              <Text style={{ color: theme.info, fontWeight: '700' }}>
-                {t('{n} of {goal}', { n: week.sets, goal: WEEKLY_SET_GOAL })}
-              </Text>
-            </Text>
+            {/* The week at a glance (Shalev, 2026-12-02): how many workouts (outer ring) and weights
+                against cardio by time (inner ring). Which days is the week strip's job. */}
+            <WeekRing cardioMin={week.cardioMin} weightsMin={week.weightsMin} workouts={week.workouts} />
+            {week.weightsMin + week.cardioMin > 0 ? (
+              <View style={styles.split}>
+                <View style={styles.splitItem}>
+                  <View style={[styles.splitDot, { backgroundColor: theme.accent }]} />
+                  <Text style={[styles.legendText, { color: theme.text }]}>
+                    {t('Weights')} {Math.round((week.weightsMin / (week.weightsMin + week.cardioMin)) * 100)}%
+                  </Text>
+                </View>
+                <View style={styles.splitItem}>
+                  <View style={[styles.splitDot, { backgroundColor: theme.info }]} />
+                  <Text style={[styles.legendText, { color: theme.text }]}>
+                    {t('Cardio')} {100 - Math.round((week.weightsMin / (week.weightsMin + week.cardioMin)) * 100)}%
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              <Text style={[styles.legendText, { color: theme.textMuted }]}>{t('No training yet this week')}</Text>
+            )}
           </View>
 
           <View style={[styles.card, styles.weekCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -268,6 +283,9 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: RADIUS.tile },
   ringCard: { alignItems: 'center', paddingTop: 16, paddingBottom: 14, paddingHorizontal: 12, gap: 8 },
   legendText: { fontSize: 13 },
+  split: { flexDirection: 'row', justifyContent: 'center', gap: 18 },
+  splitItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  splitDot: { width: 10, height: 10, borderRadius: 5 },
   banner: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: RADIUS.pill, paddingLeft: 14, overflow: 'hidden' },
   bannerMain: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
   bannerText: { flex: 1, fontSize: 14, fontWeight: '600' },

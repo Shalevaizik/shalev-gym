@@ -1,4 +1,5 @@
-import { shortType, weekOf } from './week';
+import { exercise, set } from './testWorkouts';
+import { shortType, trainingMinutes, weekOf } from './week';
 
 // Friday 27 November 2026, 9:00.
 const NOW = new Date(2026, 10, 27, 9, 0);
@@ -35,5 +36,30 @@ describe('the start screen week', () => {
     expect(shortType('Full Body')).toBe('Full');
     expect(shortType('Cardio')).toBe('Cardio');
     expect(shortType('Workout')).toBe('Done');
+  });
+});
+
+describe('trainingMinutes', () => {
+  const timed = (endedAt: string, durationS?: number) => ({ ...set(null, null, durationS), endedAt });
+  const workout = (exercises: ReturnType<typeof exercise>[]) => ({
+    startedAt: '2026-11-27T18:00:00.000Z',
+    endedAt: '2026-11-27T19:30:00.000Z',
+    exercises,
+  });
+
+  it('splits a cardio warm-up and lifting by time', () => {
+    const treadmill = exercise('Treadmill', 'Cardio', [timed('2026-11-27T18:20:00.000Z', 20 * 60)]);
+    const bench = exercise('Bench Press', 'Chest', [timed('2026-11-27T18:40:00.000Z'), timed('2026-11-27T19:10:00.000Z')]);
+    expect(trainingMinutes(workout([treadmill, bench]))).toEqual({ weights: 50, cardio: 20 });
+  });
+
+  it('counts a cardio-only workout as cardio', () => {
+    const bike = exercise('Stationary Bike', 'Cardio', [timed('2026-11-27T18:30:00.000Z', 30 * 60)]);
+    expect(trainingMinutes(workout([bike]))).toEqual({ weights: 0, cardio: 30 });
+  });
+
+  it('estimates lifting time when sets have no times', () => {
+    const curls = exercise('Barbell Curl', 'Biceps', [set(20, 10), set(20, 10)]);
+    expect(trainingMinutes({ ...workout([curls]), endedAt: null })).toEqual({ weights: 5, cardio: 0 });
   });
 });
