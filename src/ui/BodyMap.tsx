@@ -177,7 +177,13 @@ function Figure({
           accessibilityLabel={`${label} of the body`}
           onLayout={(event) => setSize({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}
           onPress={(event) => {
-            const muscle = muscleAt(event.nativeEvent.locationX, event.nativeEvent.locationY);
+            // Phones give the finger's place as locationX/Y; in a browser the press is a mouse click,
+            // which has it as offsetX/Y (relative to this layer, the click's target).
+            const native = event.nativeEvent as { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number };
+            const x = native.locationX ?? native.offsetX;
+            const y = native.locationY ?? native.offsetY;
+            if (x === undefined || y === undefined) return;
+            const muscle = muscleAt(x, y);
             if (muscle) onSelect(muscle);
           }}
           style={StyleSheet.absoluteFill}
