@@ -14,9 +14,13 @@ import type { Sex } from '@/domain/profile';
 import { count, exerciseName, t } from '@/i18n/core';
 import { muscleName } from '@/i18n/names';
 import { BodyMap, levelColor } from '@/ui/BodyMap';
-import { RADIUS, type Theme, useTheme } from '@/ui/theme';
+import { InProgressBar } from '@/ui/InProgressBar';
+import { TabBar } from '@/ui/TabBar';
+import { FONT, RADIUS, type Theme, useTheme } from '@/ui/theme';
 
 const LEVEL_LABEL = Object.fromEntries(LEVELS.map((l) => [l.level, l.label]));
+// The muscle bars run to 20 sets a week, the top of "growing well"; more than that fills the bar.
+const BAR_TOP = 20;
 
 // The monthly summary (requirements 12, 13 and 19), opening with the body heat map.
 export default function Monthly() {
@@ -91,37 +95,46 @@ export default function Monthly() {
     router.setParams({ month: target });
   };
 
+  const arrowStyle = (off: boolean) => [
+    styles.arrow,
+    { borderColor: off ? theme.surfaceStrong : theme.border, backgroundColor: off ? 'transparent' : theme.surface },
+  ];
+
   return (
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
     <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
       <View style={styles.column}>
         <View style={styles.monthRow}>
           <Pressable
             accessibilityLabel={t('Previous month')}
             accessibilityRole="button"
-            hitSlop={10}
             onPress={() => goTo(shiftMonth(month, -1))}
-            style={styles.arrow}>
-            <Ionicons color={theme.text} name="chevron-back" size={26} />
+            style={arrowStyle(false)}>
+            <Ionicons color={theme.text} name="chevron-back" size={22} />
           </Pressable>
-          <Text accessibilityRole="header" style={[styles.month, { color: theme.text }]}>
-            {formatMonth(month)}
-          </Text>
+          <View style={styles.monthTitle}>
+            <Text accessibilityRole="header" style={[styles.month, { color: theme.text }]}>
+              {formatMonth(month)}
+            </Text>
+            {month === thisMonth && <Text style={[styles.soFar, { color: theme.textMuted }]}>{t('so far')}</Text>}
+          </View>
           <Pressable
             accessibilityLabel={t('Next month')}
             accessibilityRole="button"
             accessibilityState={{ disabled: month >= thisMonth }}
             disabled={month >= thisMonth}
-            hitSlop={10}
             onPress={() => goTo(shiftMonth(month, 1))}
-            style={[styles.arrow, month >= thisMonth && styles.disabled]}>
-            <Ionicons color={theme.text} name="chevron-forward" size={26} />
+            style={arrowStyle(month >= thisMonth)}>
+            <Ionicons color={month >= thisMonth ? '#5C636E' : theme.text} name="chevron-forward" size={22} />
           </Pressable>
         </View>
-        <Text style={[styles.stats, { color: theme.textMuted }]}>
-          {month === thisMonth
-            ? t('{workouts} · {sets} so far', { workouts: count(summary.workouts, 'workout'), sets: count(summary.totalSets, 'set') })
-            : `${count(summary.workouts, 'workout')} · ${count(summary.totalSets, 'set')}`}
-        </Text>
+
+        {/* Big numbers first (design v2): workouts, sets, records; records in violet (information). */}
+        <View style={styles.tiles}>
+          <StatTile label={t('WORKOUTS')} theme={theme} value={summary.workouts} />
+          <StatTile label={t('SETS')} theme={theme} value={summary.totalSets} />
+          <StatTile color={theme.info} label={t('RECORDS')} theme={theme} value={summary.records.length} />
+        </View>
 
         <BodyMap levels={levels} onSelect={setPicked} selected={selected} sex={sex} />
 
@@ -129,8 +142,9 @@ export default function Monthly() {
           {LEVELS.map((l) => (
             <View key={l.level} style={styles.legendItem}>
               <View style={[styles.swatch, { backgroundColor: levelColor(theme, l.level), borderColor: theme.border }]} />
-              <Text style={[styles.legendText, { color: theme.text }]}>{t(l.label)}</Text>
-              <Text style={[styles.legendDetail, { color: theme.textMuted }]}>{t(l.detail)}</Text>
+              <Text numberOfLines={2} style={[styles.legendText, { color: theme.text }]}>
+                {t(l.label)} <Text style={{ color: theme.textMuted, fontWeight: '400' }}>· {t(l.detail)}</Text>
+              </Text>
             </View>
           ))}
         </View>
@@ -149,6 +163,7 @@ export default function Monthly() {
               sets: detail.sets,
               workouts: count(detail.workouts, 'workout'),
             })}
+            {detail.volumeKg > 0 ? ` · ${detail.volumeKg.toLocaleString('en-GB')} kg` : ''}
           </Text>
           <Text style={[styles.body, { color: theme.textMuted }]}>
             {detail.topExercises.length > 0
@@ -161,7 +176,7 @@ export default function Monthly() {
           </Text>
         </View>
 
-        <Section theme={theme} title={t('All muscle groups')}>
+        <Section aside={t('Goal 10–20')} theme={theme} title={t('Sets a week, by muscle')}>
           {summary.muscles.map((m) => (
             <Pressable
               key={m.muscle}
@@ -171,16 +186,25 @@ export default function Monthly() {
                 level: t(LEVEL_LABEL[m.level]),
               })}
               accessibilityRole="button"
+              accessibilityState={{ selected: m.muscle === selected }}
               onPress={() => setPicked(m.muscle)}
-              style={({ pressed }) => [styles.muscleRow, { borderTopColor: theme.border }, pressed && styles.pressed]}>
-              <View style={[styles.swatch, { backgroundColor: levelColor(theme, m.level), borderColor: theme.border }]} />
-              <Text style={[styles.muscleName, { color: theme.text }, m.muscle === selected && styles.bold]}>{muscleName(m.muscle)}</Text>
-              <Text style={[styles.muscleValue, { color: theme.textMuted }]}>{t('{n}/wk', { n: m.perWeek })}</Text>
-              <Text style={[styles.muscleValue, { color: theme.textMuted }]}>{m.volumeKg > 0 ? `${m.volumeKg.toLocaleString('en-GB')} kg` : '—'}</Text>
+              style={({ pressed }) => [styles.muscleRow, pressed && styles.pressed]}>
+              <Text numberOfLines={1} style={[styles.muscleName, { color: theme.text }, m.muscle === selected && styles.bold]}>
+                {muscleName(m.muscle)}
+              </Text>
+              <View style={[styles.track, { backgroundColor: theme.surfaceStrong }]}>
+                <View
+                  style={[
+                    styles.fill,
+                    { width: `${Math.max(3, Math.min(100, (m.perWeek / BAR_TOP) * 100))}%`, backgroundColor: levelColor(theme, m.level) },
+                  ]}
+                />
+              </View>
+              <Text style={[styles.muscleValue, { color: theme.text }]}>{m.perWeek}</Text>
             </Pressable>
           ))}
           <Text style={[styles.small, { color: theme.textMuted }]}>
-            {t('Sets a week and weight moved (load × reps). Helper muscles count half.')}
+            {t('Helper muscles count half. Tap a muscle for its weight moved and top exercises.')}
           </Text>
         </Section>
 
@@ -194,7 +218,7 @@ export default function Monthly() {
           )}
           {summary.records.map((r) => (
             <View key={r.exercise + r.kind} style={styles.bullet}>
-              <Ionicons color={theme.analyse} name="trophy" size={18} />
+              <Ionicons color={theme.info} name="trophy" size={18} />
               <Text style={[styles.body, styles.flex, { color: theme.text }]}>
                 <Text style={styles.bold}>{exerciseName(r.exercise)}</Text> ·{' '}
                 {r.kind === 'weight' ? t('weight record') : r.kind === 'reps' ? t('reps record') : t('time record')}: {r.text}
@@ -203,7 +227,7 @@ export default function Monthly() {
           ))}
           {summary.mostRepeated && (
             <View style={styles.bullet}>
-              <Ionicons color={theme.analyse} name="repeat" size={18} />
+              <Ionicons color={theme.info} name="repeat" size={18} />
               <Text style={[styles.body, styles.flex, { color: theme.text }]}>
                 {t('Most repeated:')} <Text style={styles.bold}>{exerciseName(summary.mostRepeated.name)}</Text>,{' '}
                 {t('in {workouts}', { workouts: count(summary.mostRepeated.workouts, 'workout') })}
@@ -222,46 +246,72 @@ export default function Monthly() {
           <Text style={[styles.small, { color: theme.textMuted }]}>{t('Volume per muscle group is in the list above.')}</Text>
         </Section>
 
-        <Section theme={theme} title={t('Next month')}>
-          <Text style={[styles.body, styles.bold, { color: theme.text }]}>{summary.verdict}</Text>
+        {/* What to do next month: an action, so it's the one lime card on the screen (design v2). */}
+        <View style={[styles.next, { backgroundColor: theme.accent }]}>
+          <Text accessibilityRole="header" style={[styles.nextEyebrow, { color: theme.onAccent }]}>
+            {t('NEXT MONTH')}
+          </Text>
+          <Text style={[styles.nextVerdict, { color: theme.onAccent }]}>{summary.verdict}</Text>
           {summary.focus.map((line) => (
             <View key={line} style={styles.bullet}>
-              <Ionicons color={theme.analyse} name="arrow-forward-circle" size={18} />
-              <Text style={[styles.body, styles.flex, { color: theme.text }]}>{line}</Text>
+              <Ionicons color={theme.onAccent} name="arrow-forward-circle" size={18} />
+              <Text style={[styles.body, styles.flex, { color: theme.onAccent }]}>{line}</Text>
             </View>
           ))}
-        </Section>
+        </View>
       </View>
     </ScrollView>
+    <View style={styles.bottom}>
+      <InProgressBar />
+      <TabBar current="analyse" />
+    </View>
+    </View>
   );
 }
 
-function Section({ title, theme, children }: { title: string; theme: Theme; children: React.ReactNode }) {
+function StatTile({ label, value, color, theme }: { label: string; value: number; color?: string; theme: Theme }) {
+  return (
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={[styles.tile, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <Text style={[styles.tileLabel, { color: theme.textMuted }]}>{label}</Text>
+      <Text style={[styles.tileValue, { color: color ?? theme.text }]}>{value.toLocaleString('en-GB')}</Text>
+    </View>
+  );
+}
+
+function Section({ title, aside, theme, children }: { title: string; aside?: string; theme: Theme; children: React.ReactNode }) {
   return (
     <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <Text accessibilityRole="header" style={[styles.cardTitle, { color: theme.text }]}>
-        {title}
-      </Text>
+      <View style={styles.sectionHead}>
+        <Text accessibilityRole="header" style={[styles.cardTitle, styles.flex, { color: theme.text }]}>
+          {title}
+        </Text>
+        {aside && <Text style={[styles.small, { color: theme.textMuted }]}>{aside}</Text>}
+      </View>
       {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  content: { padding: 20, paddingBottom: 40, flexGrow: 1 },
+  content: { padding: 20, paddingBottom: 20, flexGrow: 1 },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 14 },
+  bottom: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 14, gap: 10 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  arrow: { padding: 6 },
-  disabled: { opacity: 0.3 },
-  month: { fontSize: 22, fontWeight: '800' },
-  stats: { fontSize: 15, textAlign: 'center', marginTop: -6 },
-  legend: { gap: 6 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  arrow: { width: 44, height: 44, borderRadius: RADIUS.small, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  monthTitle: { alignItems: 'center' },
+  month: { fontSize: 24, fontFamily: FONT.display },
+  soFar: { fontSize: 12 },
+  tiles: { flexDirection: 'row', gap: 8 },
+  tile: { flex: 1, borderWidth: 1, borderRadius: RADIUS.tile, padding: 12 },
+  tileLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 0.9 },
+  tileValue: { fontSize: 30, fontFamily: FONT.display, marginTop: 4 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, columnGap: 10 },
+  legendItem: { width: '47%', flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 16, height: 16, borderRadius: 4, borderWidth: StyleSheet.hairlineWidth },
   swatchLarge: { width: 20, height: 20, borderRadius: 5, borderWidth: StyleSheet.hairlineWidth },
-  legendText: { fontSize: 14, fontWeight: '600' },
-  legendDetail: { fontSize: 13 },
+  legendText: { flex: 1, fontSize: 12, fontWeight: '600' },
   card: { borderWidth: 1, borderRadius: RADIUS.tile, padding: 16, gap: 8 },
   detailHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { fontSize: 18, fontWeight: '700' },
@@ -271,14 +321,14 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
   flex: { flex: 1 },
   bullet: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
-  muscleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 9,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  muscleName: { flex: 1, fontSize: 15 },
-  muscleValue: { fontSize: 14, minWidth: 64, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  muscleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
+  muscleName: { width: 92, fontSize: 14 },
+  track: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
+  fill: { height: 10, borderRadius: 5 },
+  muscleValue: { width: 28, fontSize: 14, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  next: { borderRadius: RADIUS.tile, padding: 16, gap: 8 },
+  nextEyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 0.9, opacity: 0.75 },
+  nextVerdict: { fontSize: 19, lineHeight: 24, fontFamily: FONT.display },
   pressed: { opacity: 0.6 },
 });

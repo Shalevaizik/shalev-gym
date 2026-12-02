@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
@@ -16,6 +16,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import {
@@ -115,6 +116,7 @@ export default function WorkoutScreen() {
   const theme = useTheme();
   const { height } = useWindowDimensions();
   const keyboardOpen = useKeyboardOpen();
+  const insets = useSafeAreaInsets();
   const [workout, setWorkout] = useState<Workout | null | undefined>(undefined);
   const [exercises, setExercises] = useState<LoggedExercise[]>([]);
   const [history, setHistory] = useState<string[]>([]);
@@ -1167,8 +1169,11 @@ export default function WorkoutScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.flex}>
+      {/* While the workout runs, the screen's own header (minimise · clock · Exercises · End) replaces
+          the app's top bar, so there is one way back: minimise. */}
+      <Stack.Screen options={{ headerShown: false }} />
       <Glow left={10} top={height * 0.28} opacity={0.14} />
-      <View style={[styles.live, { gap, paddingVertical: compact ? 10 : 14 }]}>
+      <View style={[styles.live, { gap, paddingTop: insets.top + (compact ? 10 : 14), paddingBottom: compact ? 10 : 14 }]}>
         {/* Design v2 header: minimise (leave while the workout keeps running) · the clock ·
             Exercises (the session log) · End (coral, asks first). */}
         <View style={styles.topBar}>
