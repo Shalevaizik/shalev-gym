@@ -61,6 +61,7 @@ function Routes() {
         <Stack.Screen name="exercise/[id]" options={{ title: t('Edit exercise') }} />
         <Stack.Screen name="analyse/index" options={{ title: t('Analyse'), headerRight: menu }} />
         <Stack.Screen name="analyse/monthly" options={{ title: t('Monthly summary'), headerRight: menu }} />
+        <Stack.Screen name="analyse/recovery" options={{ title: t('Recovery'), headerRight: menu }} />
         <Stack.Screen name="analyse/summary/index" options={{ title: t('Workout summary'), headerRight: menu }} />
         <Stack.Screen name="analyse/summary/[id]" options={{ title: t('Workout summary'), headerRight: menu }} />
         <Stack.Screen name="analyse/progress/index" options={{ title: t('Progress'), headerRight: menu }} />

@@ -11,6 +11,12 @@ import { FONT, RADIUS, useTheme } from '@/ui/theme';
 
 const SECTIONS: { icon: IconName; title: string; detail: string; href: Href }[] = [
   {
+    icon: 'pulse',
+    title: 'Recovery',
+    detail: 'Which muscles are fresh, and which need another day before you train them again.',
+    href: '/analyse/recovery',
+  },
+  {
     icon: 'body',
     title: 'Monthly summary',
     detail: 'A body heat map of the muscles you trained, your records and advice for next month.',
