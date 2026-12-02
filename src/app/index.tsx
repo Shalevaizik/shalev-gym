@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { loadTraining, markSummarySeen, monthHasWorkouts, summarySeenMonth } from '@/data/analysisRepo';
 import { dismissWeightReminder, getProfile } from '@/data/profileRepo';
-import { closeStaleWorkout, getActiveWorkout } from '@/data/workoutRepo';
+import { closeStaleWorkout, getActiveWorkout, startWorkout } from '@/data/workoutRepo';
 import { needsWeightReminder, type Profile } from '@/domain/profile';
 import { formatMonth, monthKey, shiftMonth, type TrainingWorkout } from '@/domain/training';
 import { WEEKLY_SET_GOAL, WEEKLY_WORKOUT_GOAL, weekOf } from '@/domain/week';
@@ -41,6 +42,7 @@ export default function Start() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [readyMonth, setReadyMonth] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
   const userId = user?.id;
 
   useFocusEffect(
@@ -101,13 +103,32 @@ export default function Start() {
     }
   }
 
+  // One tap starts a workout and opens it (IDEAS 2026-11-30: "start a workout in one tap"). Smart
+  // workout will be offered here once it exists; Previous workouts stays under the Workouts tab.
+  async function start() {
+    if (!userId || starting) return;
+    haptic.press();
+    setError(null);
+    setStarting(true);
+    try {
+      const workout = await startWorkout(db, userId, randomUUID(), new Date());
+      router.push({ pathname: '/workout/[id]', params: { id: workout.id } });
+    } catch {
+      setError(t('The workout could not be started. Please try again.'));
+    } finally {
+      setStarting(false);
+    }
+  }
+
   const remind = profile !== null && needsWeightReminder(profile, new Date());
   const firstTime = profile !== null && profile.weight === null;
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <Glow left={10} top={120} />
-      <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
+      {/* The list scrolls in the space above the start button and tab bar, so the button never covers
+          the week (bug 2026-11-30). */}
+      <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic" style={styles.flex}>
         <View style={styles.column}>
           <View>
             <Text style={[styles.eyebrow, { color: theme.textMuted }]}>
@@ -150,46 +171,44 @@ export default function Start() {
               </View>
             </View>
           )}
+          {/* The profile reminder as one slim line (IDEAS 2026-11-30), not a big card. */}
           {remind && (
-            <View style={[styles.card, styles.reminder, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <View style={styles.reminderTitleRow}>
-                <Ionicons color={theme.accent} name={firstTime ? 'person-circle-outline' : 'scale-outline'} size={22} />
-                <Text style={[styles.reminderTitle, { color: theme.text }]}>
+            <View style={[styles.banner, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <Pressable
+                accessibilityHint={
+                  firstTime
+                    ? t('Add your age, height and weight so bodyweight exercises count toward your progress.')
+                    : t('It’s been a month. A quick update keeps your bodyweight exercises accurate.')
+                }
+                accessibilityRole="button"
+                onPress={() => router.push('/profile')}
+                style={({ pressed }) => [styles.bannerMain, pressed && styles.pressed]}>
+                <Ionicons color={theme.info} name={firstTime ? 'person-circle-outline' : 'scale-outline'} size={20} />
+                <Text numberOfLines={1} style={[styles.bannerText, { color: theme.text }]}>
                   {firstTime ? t('Set up your profile') : t('Time to update your weight')}
                 </Text>
-              </View>
-              <Text style={[styles.reminderText, { color: theme.textMuted }]}>
-                {firstTime
-                  ? t('Add your age, height and weight so bodyweight exercises count toward your progress.')
-                  : t('It’s been a month. A quick update keeps your bodyweight exercises accurate.')}
-              </Text>
-              <View style={styles.reminderActions}>
-                <View style={styles.flex}>
-                  <Button label={firstTime ? t('Set up') : t('Update')} onPress={() => router.push('/profile')} />
-                </View>
-                <View style={styles.flex}>
-                  <Button label={t('Not now')} onPress={notNow} variant="secondary" />
-                </View>
-              </View>
+                <Ionicons color={theme.textMuted} name="chevron-forward" size={16} />
+              </Pressable>
+              <Pressable
+                accessibilityLabel={t('Not now')}
+                accessibilityRole="button"
+                hitSlop={6}
+                onPress={notNow}
+                style={({ pressed }) => [styles.bannerClose, pressed && styles.pressed]}>
+                <Ionicons color={theme.textMuted} name="close" size={20} />
+              </Pressable>
             </View>
           )}
 
           <View style={[styles.card, styles.ringCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <WeekRing setGoal={WEEKLY_SET_GOAL} sets={week.sets} workoutGoal={WEEKLY_WORKOUT_GOAL} workouts={week.workouts} />
-            <View style={styles.legend}>
-              <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: theme.accent }]} />
-                <Text style={[styles.legendText, { color: theme.textMuted }]}>
-                  {t('Workouts {n} of {goal}', { n: week.workouts, goal: WEEKLY_WORKOUT_GOAL })}
-                </Text>
-              </View>
-              <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: theme.info }]} />
-                <Text style={[styles.legendText, { color: theme.textMuted }]}>
-                  {t('Sets {n} of {goal}', { n: week.sets, goal: WEEKLY_SET_GOAL })}
-                </Text>
-              </View>
-            </View>
+            {/* One number per graphic (IDEAS 2026-11-30): the ring is workouts; sets are a line under it. */}
+            <WeekRing workoutGoal={WEEKLY_WORKOUT_GOAL} workouts={week.workouts} />
+            <Text style={[styles.legendText, { color: theme.textMuted }]}>
+              {t('Sets this week')}{' '}
+              <Text style={{ color: theme.info, fontWeight: '700' }}>
+                {t('{n} of {goal}', { n: week.sets, goal: WEEKLY_SET_GOAL })}
+              </Text>
+            </Text>
           </View>
 
           <View style={[styles.card, styles.weekCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -216,16 +235,21 @@ export default function Start() {
           <InProgressBar workout={active} />
         ) : (
           <Pressable
-            accessibilityHint={t('Choose a manual or smart workout')}
+            accessibilityHint={t('Starts a workout now. The clock starts and you choose exercises as you go.')}
             accessibilityRole="button"
+            accessibilityState={{ busy: starting }}
             android_ripple={{ color: 'rgba(0,0,0,0.12)' }}
-            onPress={() => {
-              haptic.press();
-              router.push('/workout');
-            }}
+            disabled={starting}
+            onPress={start}
             style={({ pressed }) => [styles.start, { backgroundColor: theme.accent }, pressed && styles.pressed]}>
-            <Ionicons color={theme.onAccent} name="add" size={24} />
-            <Text style={[styles.startLabel, { color: theme.onAccent }]}>{t('Start a new workout')}</Text>
+            {starting ? (
+              <ActivityIndicator color={theme.onAccent} />
+            ) : (
+              <>
+                <Ionicons color={theme.onAccent} name="add" size={24} />
+                <Text style={[styles.startLabel, { color: theme.onAccent }]}>{t('Start a new workout')}</Text>
+              </>
+            )}
           </Pressable>
         )}
         <TabBar current="home" />
@@ -243,10 +267,11 @@ const styles = StyleSheet.create({
   hello: { fontSize: 26, fontFamily: FONT.display, marginTop: 2 },
   card: { borderWidth: 1, borderRadius: RADIUS.tile },
   ringCard: { alignItems: 'center', paddingTop: 16, paddingBottom: 14, paddingHorizontal: 12, gap: 8 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 18 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot: { width: 10, height: 10, borderRadius: 5 },
   legendText: { fontSize: 13 },
+  banner: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: RADIUS.pill, paddingLeft: 14, overflow: 'hidden' },
+  bannerMain: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bannerText: { flex: 1, fontSize: 14, fontWeight: '600' },
+  bannerClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   weekCard: { padding: 12, gap: 10 },
   weekHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
   small: { fontSize: 12 },

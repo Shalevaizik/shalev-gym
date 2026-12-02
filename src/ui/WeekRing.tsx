@@ -3,13 +3,13 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { FONT, useTheme } from './theme';
 
-type Props = { workouts: number; workoutGoal: number; sets: number; setGoal: number; size?: number };
+type Props = { workouts: number; workoutGoal: number; size?: number };
 
-// The weekly ring of design D: workouts this week on the outer ring (lime), sets on the inner one (violet).
-export function WeekRing({ workouts, workoutGoal, sets, setGoal, size = 210 }: Props) {
+// The weekly ring of design D: workouts this week against the weekly goal. One number per graphic
+// (IDEAS 2026-11-30): the week's sets are a line of text under it.
+export function WeekRing({ workouts, workoutGoal, size = 210 }: Props) {
   const theme = useTheme();
-  const outer = { r: size * 0.42, width: size * 0.076 };
-  const inner = { r: size * 0.31, width: size * 0.034 };
+  const outer = { r: size * 0.42, width: size * 0.08 };
   const arc = (r: number, share: number) => {
     const length = 2 * Math.PI * r;
     return `${Math.max(0.001, Math.min(1, share)) * length} ${length}`;
@@ -18,7 +18,7 @@ export function WeekRing({ workouts, workoutGoal, sets, setGoal, size = 210 }: P
 
   return (
     <View
-      accessibilityLabel={`${workouts} of ${workoutGoal} workouts and ${sets} of ${setGoal} sets this week`}
+      accessibilityLabel={`${workouts} of ${workoutGoal} workouts this week`}
       accessible
       style={{ width: size, height: size }}>
       <Svg height={size} width={size}>
@@ -34,19 +34,6 @@ export function WeekRing({ workouts, workoutGoal, sets, setGoal, size = 210 }: P
           strokeDasharray={arc(outer.r, workouts / workoutGoal)}
           strokeLinecap="round"
           strokeWidth={outer.width}
-        />
-        <Circle cx={c} cy={c} fill="none" r={inner.r} stroke={theme.surfaceStrong} strokeWidth={inner.width} />
-        <Circle
-          cx={c}
-          cy={c}
-          fill="none"
-          r={inner.r}
-          rotation={-90}
-          origin={`${c}, ${c}`}
-          stroke={theme.info}
-          strokeDasharray={arc(inner.r, sets / setGoal)}
-          strokeLinecap="round"
-          strokeWidth={inner.width}
         />
       </Svg>
       <View style={[StyleSheet.absoluteFill, styles.center]}>

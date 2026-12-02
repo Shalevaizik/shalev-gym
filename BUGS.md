@@ -10,14 +10,13 @@ How it works:
 
 ## Open
 
-Both bugs below are planned for version 1.4.0 (Shalev, 2026-12-01).
-
-- 2026-11-30: On the start screen, the floating "Start a new workout" button covers the week strip ("This week" and the days) on a phone-sized screen. Seen in the 1.4.0 design (Design D) during the UX review. Fix: leave room under the last card for the button and the tab bar, so the week is fully visible above them.
-
-- 2026-12-01: Can't change an exercise's equipment (e.g. dumbbells → machine) before logging its first set. The Edit exercise screen opens, but Save refuses with "Add at least one set, or delete the exercise." (`src/app/exercise/[id].tsx`).
-  - Suggested fix: allow saving with no sets while the exercise is the one in progress, so equipment, name or bar can be corrected right after it starts. A finished exercise with no sets still asks to add a set or delete it.
+(none)
 
 ## Fixed, waiting for the next build
+
+- 2026-11-30: On the start screen, the floating "Start a new workout" button covers the week strip ("This week" and the days) on a phone-sized screen. Seen in the 1.4.0 design (Design D) during the UX review. Fix: leave room under the last card for the button and the tab bar, so the week is fully visible above them. Fixed 2026-12-02: the list above the button now always takes only the space left above the button and the tab bar. (Checked in code; check it on the phone after the next build.)
+
+- 2026-12-01: Can't change an exercise's equipment (e.g. dumbbells → machine) before logging its first set. The Edit exercise screen opens, but Save refuses with "Add at least one set, or delete the exercise." (`src/app/exercise/[id].tsx`). Fixed 2026-12-02: while the exercise is the one in progress it can be saved with no sets, so its equipment, name or bar can be corrected right after it starts. A finished exercise with no sets still asks to add a set or delete it.
 
 - 2026-12-02: During a workout, the screen shook while typing an exercise (keyboard open), and stopped once the keyboard closed. The spacing around the middle box depended on the box's own height: with the keyboard open the box was just at the size where the spacing changed, which made the box bigger, which changed the spacing back, many times a second. Fixed 2026-12-02: the spacing around the box now depends only on the phone's size and whether the keyboard is open. (Checked in code; check it on the phone after the next update.)
 

@@ -53,19 +53,19 @@ function Routes() {
       }}>
       <Stack.Protected guard={user !== null}>
         <Stack.Screen name="index" options={{ title: t('Shalev Gym'), headerRight: menu }} />
-        <Stack.Screen name="workout/index" options={{ title: t('Workout'), headerRight: menu }} />
-        <Stack.Screen name="workout/history" options={{ title: t('Previous workouts'), headerRight: menu }} />
-        <Stack.Screen name="workout/[id]" options={{ title: t('Workout'), headerRight: menu }} />
+        <Stack.Screen name="workout/index" options={{ title: t('Workout') }} />
+        <Stack.Screen name="workout/history" options={{ title: t('Previous workouts') }} />
+        <Stack.Screen name="workout/[id]" options={{ title: t('Workout') }} />
         <Stack.Screen name="workout/session-log" options={{ title: t('Session log') }} />
         <Stack.Screen name="workout/session" options={{ title: t('Session') }} />
         <Stack.Screen name="exercise/[id]" options={{ title: t('Edit exercise') }} />
-        <Stack.Screen name="analyse/index" options={{ title: t('Analyse'), headerRight: menu }} />
-        <Stack.Screen name="analyse/monthly" options={{ title: t('Monthly summary'), headerRight: menu }} />
-        <Stack.Screen name="analyse/recovery" options={{ title: t('Recovery'), headerRight: menu }} />
-        <Stack.Screen name="analyse/summary/index" options={{ title: t('Workout summary'), headerRight: menu }} />
-        <Stack.Screen name="analyse/summary/[id]" options={{ title: t('Workout summary'), headerRight: menu }} />
-        <Stack.Screen name="analyse/progress/index" options={{ title: t('Progress'), headerRight: menu }} />
-        <Stack.Screen name="analyse/progress/[name]" options={{ title: t('Progress'), headerRight: menu }} />
+        <Stack.Screen name="analyse/index" options={{ title: t('Analyse') }} />
+        <Stack.Screen name="analyse/monthly" options={{ title: t('Monthly summary') }} />
+        <Stack.Screen name="analyse/recovery" options={{ title: t('Recovery') }} />
+        <Stack.Screen name="analyse/summary/index" options={{ title: t('Workout summary') }} />
+        <Stack.Screen name="analyse/summary/[id]" options={{ title: t('Workout summary') }} />
+        <Stack.Screen name="analyse/progress/index" options={{ title: t('Progress') }} />
+        <Stack.Screen name="analyse/progress/[name]" options={{ title: t('Progress') }} />
         <Stack.Screen name="profile" options={{ title: t('Your profile') }} />
         <Stack.Screen name="bar-weights" options={{ title: t('Bar weights') }} />
       </Stack.Protected>

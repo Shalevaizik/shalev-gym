@@ -76,13 +76,16 @@ export function AppMenu() {
 
   return (
     <>
+      {/* A small round avatar (IDEAS 2026-11-30: one navigation system, no ☰ menu). */}
       <Pressable
-        accessibilityLabel={t('Menu')}
+        accessibilityLabel={t('Your profile and settings')}
         accessibilityRole="button"
-        hitSlop={10}
+        hitSlop={6}
         onPress={show}
         style={({ pressed }) => [styles.trigger, pressed && styles.pressed]}>
-        <Ionicons color={theme.text} name="menu" size={28} />
+        <View style={[styles.avatar, { backgroundColor: theme.surfaceStrong, borderColor: theme.border }]}>
+          <Ionicons color={theme.text} name="person" size={18} />
+        </View>
       </Pressable>
 
       <Modal animationType="fade" onRequestClose={() => setOpen(false)} transparent visible={open}>
@@ -210,7 +213,8 @@ export function AppMenu() {
 }
 
 const styles = StyleSheet.create({
-  trigger: { padding: 6, marginEnd: 4 },
+  trigger: { padding: 4, marginEnd: 4 },
+  avatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   languages: { flexDirection: 'row', gap: 10 },
   pressed: { opacity: 0.6 },

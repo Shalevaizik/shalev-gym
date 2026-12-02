@@ -202,7 +202,9 @@ export default function EditExerciseScreen() {
       setError(t('Give the exercise a name.'));
       return;
     }
-    if (sets.length === 0) {
+    // While the exercise is the one in progress it may have no sets yet, so its equipment, name or
+    // bar can be corrected right after it starts. A finished exercise needs a set (or deleting).
+    if (sets.length === 0 && exercise?.finishedAt !== null) {
       setError(t('Add at least one set, or delete the exercise.'));
       return;
     }
