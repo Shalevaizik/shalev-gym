@@ -136,7 +136,14 @@ export default function Monthly() {
           <StatTile color={theme.info} label={t('RECORDS')} theme={theme} value={summary.records.length} />
         </View>
 
-        <BodyMap levels={levels} onSelect={setPicked} selected={selected} sex={sex} />
+        {/* The body on its own tile, so the grey of untracked parts stands off the background. */}
+        <View style={[styles.card, styles.bodyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <BodyMap
+            colorOf={(muscle) => levelColor(theme, levels.get(muscle) ?? 'neglected')}
+            onSelect={setPicked}
+            selected={selected}
+            sex={sex}
+          />
 
         <View style={styles.legend}>
           {LEVELS.map((l) => (
@@ -147,6 +154,7 @@ export default function Monthly() {
               </Text>
             </View>
           ))}
+        </View>
         </View>
 
         <View
@@ -313,6 +321,7 @@ const styles = StyleSheet.create({
   swatchLarge: { width: 20, height: 20, borderRadius: 5, borderWidth: StyleSheet.hairlineWidth },
   legendText: { flex: 1, fontSize: 12, fontWeight: '600' },
   card: { borderWidth: 1, borderRadius: RADIUS.tile, padding: 16, gap: 8 },
+  bodyCard: { paddingHorizontal: 10, paddingTop: 14, gap: 12 },
   detailHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { fontSize: 18, fontWeight: '700' },
   levelText: { fontSize: 15, marginLeft: 'auto' },
