@@ -10,7 +10,7 @@ How it works:
 
 ## Open
 
-(none)
+- 2026-12-03 (found in 1.4.0): Go from Home to another screen, then tap "Home" in the tab bar. The app shows the home screen, but there is still a back arrow at the top left. Expected: Home is the starting screen, so it should have no back arrow.
 
 ## Fixed, waiting for the next build
 
