@@ -8,9 +8,19 @@ Bugs are collected in [BUGS.md](BUGS.md). When a version is built, the bugs fixe
 
 The version number lives in `app.json` (`expo.version`) and is shown by the phone in the app's settings. Each finished version also gets a label (tag) on GitHub, e.g. `v1.2.0`, so it can always be found and opened again. Android's internal build number (`versionCode`) is separate and goes up automatically with each production build.
 
-## 1.5.0: next
+## 1.5.0: later
 
 Nothing planned yet.
+
+## 1.4.1: next
+
+Planned 2026-12-04 (Shalev): fixes and workout-screen changes found while using 1.4.0.
+
+- Bug: a back arrow still shows on Home after coming back from another screen (BUGS.md, 2026-12-03).
+- Bug: cable exercises can be one-sided or two-sided; two-sided ones read "weight per side" (BUGS.md, 2026-12-04).
+- Bug: cut-off labels on the workout screen; consider an icons-only version of the buttons, since the screen feels crowded (BUGS.md, 2026-12-04).
+- Idea: a simple graphic showing how many sets of the exercise are done, instead of a new tile per set; each set's details only in the session log under Exercises (IDEAS.md, 2026-12-04). The number pad, opened today from the "next" tile, needs another way in.
+- Idea: move the exercise's PR out of the set row, decided together with the set graphic (IDEAS.md, 2026-12-04).
 
 ## 1.4.0: built 2026-12-02
 
