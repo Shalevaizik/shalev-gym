@@ -53,6 +53,7 @@ Why: the gym apps Shalev tried that suggest a daily workout mostly fill a preset
   - Before using any model: check its license (some are personal or non-commercial use only), test its quality on real voice and video, and compare running costs (Hugging Face paid hosting vs. a small model on the phone).
   - Optional: finish the Hugging Face connector sign-in on claude.ai (Settings → Connectors) so Claude can search and compare models.
 - 2026-12-04 (seen in 1.4.0): Move the exercise's PR somewhere else on the workout screen. Today the PR tile sits at the end of the row of set tiles (after "SET 2 + next"), which scrolls sideways, so it gets pushed out of sight as sets are added. Where it goes instead is still to be decided.
+- 2026-12-04 (seen in 1.4.0): Replace the row of set tiles on the workout screen (a new tile for every set) with a simple graphic that shows how many sets of this exercise are done so far. Each set's details (weight × reps) then show only in the session log, under the Exercises button.
 
 ## Design
 
