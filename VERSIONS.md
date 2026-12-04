@@ -2,7 +2,7 @@
 
 Each version of the app, newest first, with what it contains in plain words.
 
-While the app is still in development, versions are numbered **1.x.0**: the first number stays **1** ("in development") and the middle number goes up with each version (1.1.0, 1.2.0, 1.3.0 …). It moves to 2.0.0 once the app is fully developed.
+While the app is still in development, versions are numbered **1.x.0**: the first number stays **1** ("in development") and the middle number goes up with each version (1.1.0, 1.2.0, 1.3.0 …). It moves to 2.0.0 once the app is fully developed. A small step in the last number (1.4.1, 1.4.2 …) keeps the same design and makes only small adjustments and fixes; the middle number goes up for the next big jump (new sections, a new language and so on) (Shalev, 2026-12-04).
 
 Bugs are collected in [BUGS.md](BUGS.md). When a version is built, the bugs fixed for it move from BUGS.md into that version's entry below, under "Bugs fixed", and BUGS.md starts empty again.
 
@@ -10,7 +10,7 @@ The version number lives in `app.json` (`expo.version`) and is shown by the phon
 
 ## 1.5.0: later
 
-Nothing planned yet.
+The next big jump (Shalev, 2026-12-04): Hebrew, food (the Eat section) and more. Not planned in detail yet.
 
 ## 1.4.1: next
 
