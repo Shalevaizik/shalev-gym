@@ -20,6 +20,7 @@ Planned 2026-12-04 (Shalev): fixes and workout-screen changes found while using 
 - Bug: cable exercises can be one-sided or two-sided; two-sided ones read "weight per side" (BUGS.md, 2026-12-04).
 - Bug: cut-off labels on the workout screen; consider an icons-only version of the buttons, since the screen feels crowded (BUGS.md, 2026-12-04).
 - Bug: deadlift credited 60% Back, should be 60% Legs: glutes as the main muscle, hamstrings, lower back and traps as helpers (BUGS.md, 2026-12-05).
+- Bug: the workout's total time is cut off in the header of the workout screen and must always be fully visible (BUGS.md, 2026-12-05).
 - Idea: a simple graphic showing how many sets of the exercise are done, instead of a new tile per set; each set's details only in the session log under Exercises (IDEAS.md, 2026-12-04). The number pad, opened today from the "next" tile, needs another way in.
 - Idea: move the exercise's PR out of the set row, decided together with the set graphic (IDEAS.md, 2026-12-04).
 
