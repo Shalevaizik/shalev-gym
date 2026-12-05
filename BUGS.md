@@ -16,6 +16,7 @@ How it works:
   - Shalev, 2026-12-04: maybe consider an icons-only version of the buttons instead. There is too much text on the screen and it feels crowded.
 - 2026-12-05 (found in 1.4.0): Deadlift is credited the wrong way round. Today the main muscle is the lower back (1 set) with traps (½), glutes (½), hamstrings (½) and forearms (½) as helpers, so Back gets 1½ and Legs 1: 60% Back, 40% Legs, and the deadlift shows under Back. Expected (Shalev): 60% Legs, 40% Back. Possible fix with the existing full/half credit: make the glutes the main muscle (1) and the hamstrings, lower back and traps helpers (½ each), which gives Legs 1½ and Back 1.
 - 2026-12-05 (found in 1.4.0, on the phone): On the workout screen, the workout's total time can't be read: the clock in the header is cut off ("1:…", "Started …"), so after the first minute you can't see how long you've been training. Expected: the total workout time is always fully visible on the workout screen, also while the rest ring is running. Part of the cut-off labels bug above, but the most important one to fix. Screenshot: Plank, 2026-12-05.
+- 2026-12-05 (found in 1.4.0, on the phone): On Analyse → Recovery, the "Start a new workout" button floats over the list of groups and muscles and hides it (e.g. Back → Traps). Shalev doesn't see a need for the button on this screen: it only starts an ordinary workout (the "Fresh: Shoulders, Chest" line is just a label) and Home already has it. Expected: remove the button from Recovery, so the whole list can be read.
 
 ## Fixed, waiting for the next build
 
