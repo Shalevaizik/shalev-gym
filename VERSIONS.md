@@ -2,7 +2,7 @@
 
 Each version of the app, newest first, with what it contains in plain words.
 
-While the app is still in development, versions are numbered **1.x.0**: the first number stays **1** ("in development") and the middle number goes up with each version (1.1.0, 1.2.0, 1.3.0 …). It moves to 2.0.0 once the app is fully developed. A small step in the last number (1.4.1, 1.4.2 …) keeps the same design and makes only small adjustments and fixes; the middle number goes up for the next big jump (new sections, a new language and so on) (Shalev, 2026-12-04).
+While the app is still in development, versions are numbered **1.x.0**: the first number stays **1** ("in development") and the middle number goes up with each version (1.1.0, 1.2.0, 1.3.0 …). It moves to 2.0.0 once the app is fully developed. A small step in the last number (1.4.1, 1.4.2 …) keeps the same design and makes only small adjustments and fixes; the middle number goes up for the next big jump (new sections, a new language and so on) (Shalev, 2026-12-04). Small fixes and adjustments ("small potatoes") go into the next small step by default (Shalev, 2026-12-05).
 
 Bugs are collected in [BUGS.md](BUGS.md). When a version is built, the bugs fixed for it move from BUGS.md into that version's entry below, under "Bugs fixed", and BUGS.md starts empty again.
 
@@ -21,6 +21,7 @@ Planned 2026-12-04 (Shalev): fixes and workout-screen changes found while using 
 - Bug: cut-off labels on the workout screen; consider an icons-only version of the buttons, since the screen feels crowded (BUGS.md, 2026-12-04).
 - Bug: deadlift credited 60% Back, should be 60% Legs: glutes as the main muscle, hamstrings, lower back and traps as helpers (BUGS.md, 2026-12-05).
 - Bug: the workout's total time is cut off in the header of the workout screen and must always be fully visible (BUGS.md, 2026-12-05).
+- Bug: remove the "Start a new workout" button from Analyse → Recovery; it hides the list of groups and muscles (BUGS.md, 2026-12-05).
 - Idea: a simple graphic showing how many sets of the exercise are done, instead of a new tile per set; each set's details only in the session log under Exercises (IDEAS.md, 2026-12-04). The number pad, opened today from the "next" tile, needs another way in.
 - Idea: move the exercise's PR out of the set row, decided together with the set graphic (IDEAS.md, 2026-12-04).
 
