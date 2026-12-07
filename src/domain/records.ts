@@ -8,7 +8,8 @@
 // - Reps PR: the most reps ever done at a given load. Beating it at a lighter load is a record too.
 // Timed exercises (a plank) compare the longest time; bodyweight sets without a load compare reps.
 
-import type { LoggedExercise, LoggedSet } from './exerciseLog';
+import { saidKgFor } from './equipment';
+import { kindOf, toLb, type LoggedExercise, type LoggedSet } from './exerciseLog';
 import { setLoadKg, type TrainingWorkout } from './training';
 
 export type RecordKind = 'weight' | 'reps' | 'time';
@@ -21,8 +22,8 @@ export type ExerciseRecords = {
   repsNoLoad: number | null;
   // The longest hold or session, in seconds.
   seconds: number | null;
-  // The last time the exercise was done: its top set and when.
-  last: { set: LoggedSet; date: string } | null;
+  // The last time the exercise was done: its top set, its load in kg and when.
+  last: { set: LoggedSet; loadKg: number | null; date: string } | null;
 };
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -70,10 +71,20 @@ export function recordsOf(name: string, past: TrainingWorkout[]): ExerciseRecord
       if (!sameName(exercise.name, name) || exercise.sets.length === 0) continue;
       add(records, exercise, exercise.sets);
       const top = topSet(exercise);
-      if (top) records.last = { set: top, date: workout.startedAt };
+      if (top) records.last = { set: top, loadKg: setLoadKg(top, exercise, null), date: workout.startedAt };
     }
   }
   return records;
+}
+
+// A past set's weight as it would be said on this exercise today, from its load. A set logged with
+// other equipment then (an old 1.3.0 set whose "60" was the total, now dumbbells per hand) reads
+// "30", not "60" (BUGS.md, 2026-12-07). With the same equipment it is the weight as said.
+export function weightAsSaid(set: LoggedSet, loadKg: number | null, exercise: LoggedExercise): number | null {
+  if (set.weight === null || loadKg === null) return set.weight;
+  const kg = saidKgFor(loadKg, kindOf(exercise));
+  if (kg === null) return set.weight;
+  return set.unit === 'lb' ? toLb(kg, 'kg') : kg;
 }
 
 // The most reps done before at this load (null if never done at this load).

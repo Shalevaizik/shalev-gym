@@ -343,6 +343,25 @@ export function loadKg(set: ParsedSet, kind: ExerciseKind | null, bodyKg: number
   }
 }
 
+// The inverse of loadKg: the weight to say on this equipment for a load in kg, e.g. a 60 kg load is
+// 30 per hand with dumbbells. Lets a set logged another way (in 1.3.0, before the exercise had its
+// equipment, the weight said was the total) read in today's terms. Null when it can't be said.
+export function saidKgFor(load: number, kind: ExerciseKind | null): number | null {
+  switch (kind?.equipment) {
+    case 'barbell': {
+      const perSide = (load - (kind.barKg ?? DEFAULT_BAR_KG)) / 2;
+      return perSide >= 0 ? perSide : null;
+    }
+    case 'plates':
+    case 'dumbbells':
+      return load / 2;
+    case 'cardio':
+      return null;
+    default:
+      return load;
+  }
+}
+
 // Weight moved in a set, load × reps, for volume (requirement 13). A one-arm exercise was done with
 // each arm, so it counts twice.
 export function volumeKg(set: ParsedSet, kind: ExerciseKind | null, bodyKg: number | null): number {

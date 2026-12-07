@@ -20,4 +20,4 @@ How it works:
 
 ## Fixed, waiting for the next build
 
-(none)
+- 2026-12-07 (found in 1.4.0, on the phone): Incline Bench Press, now set as Dumbbells (pair), showed the PR as "60 ×10" and "Last time 60 ×12". Those sets came from 1.3.0, before exercises had equipment, when "60" meant the total (30 kg per dumbbell). 1.4.0 showed the old number as it was said, so it read as 60 kg per hand. The comparisons were already right (the load was counted as 60 kg); only the numbers shown were wrong. Fixed 2026-12-07: the PR tile, its "at …" line and "Last time" now show a past set in today's terms, from its load: 60 kg total reads "30" per hand with dumbbells, and a set with the same equipment reads as it was said. (Checked in code; check it on the phone after the next build.) Screenshot: Incline Bench Press, 2026-12-07.

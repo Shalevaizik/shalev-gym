@@ -1,4 +1,4 @@
-import { beats, bestRepsAt, recordSets, recordsOf } from './records';
+import { beats, bestRepsAt, recordSets, recordsOf, weightAsSaid } from './records';
 import { exercise, set, times, workout } from './testWorkouts';
 
 describe('personal records', () => {
@@ -50,5 +50,24 @@ describe('personal records', () => {
     const first = exercise('Hip Thrust', 'Glutes', times(3, () => set(60, 10)));
     expect(recordSets(first, past).size).toBe(0);
     expect(recordsOf('Hip Thrust', past).last).toBeNull();
+  });
+
+  // BUGS.md, 2026-12-07: a 1.3.0 set (no equipment, "60" meant the total) showed as "60" per hand
+  // once the exercise was dumbbells.
+  it('shows an old set in today\'s terms: 60 kg total is 30 per hand with dumbbells', () => {
+    const old = { ...exercise('Incline Bench Press', 'Chest', [set(60, 10), set(60, 12)]), equipment: null };
+    const records = recordsOf('Incline Bench Press', [workout('2026-11-13', [old])]);
+    expect(records.weight?.loadKg).toBe(60);
+    const today = { ...exercise('Incline Bench Press', 'Chest', []), equipment: 'dumbbells' as const, barKg: null };
+    expect(weightAsSaid(records.weight!.set, records.weight!.loadKg, today)).toBe(30);
+    expect(weightAsSaid(records.last!.set, records.last!.loadKg, today)).toBe(30);
+    // 30 per hand today is the same load as the old 60 total: no new weight PR.
+    expect(beats(records, today, set(30, 8))).toBeNull();
+    expect(beats(records, today, set(32.5, 8))).toBe('weight');
+  });
+
+  it('keeps the weight as said when the equipment is the same', () => {
+    const records = recordsOf('Bench Press', past);
+    expect(weightAsSaid(records.weight!.set, records.weight!.loadKg, exercise('Bench Press', 'Chest', []))).toBe(30);
   });
 });

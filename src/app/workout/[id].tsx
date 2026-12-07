@@ -49,7 +49,7 @@ import {
   type ParsedSet,
   type Technique,
 } from '@/domain/exerciseLog';
-import { bestRepsAt, recordSets, recordsOf, type ExerciseRecords, type RecordKind } from '@/domain/records';
+import { bestRepsAt, recordSets, recordsOf, weightAsSaid, type ExerciseRecords, type RecordKind } from '@/domain/records';
 import { daysSince } from '@/domain/recovery';
 import { adjustRest, restState } from '@/domain/rest';
 import { setLoadKg } from '@/domain/training';
@@ -1001,7 +1001,7 @@ export default function WorkoutScreen() {
             theme={theme}
           />
         ))}
-        {active.length === 1 && records && <LastTime now={now} records={records} theme={theme} />}
+        {active.length === 1 && records && target && <LastTime exercise={target} now={now} records={records} theme={theme} />}
         {active.length === 1 && !keyboardOpen && (
           <SetRow
             exercise={target}
@@ -1520,17 +1520,19 @@ function PrTile({
   if (!records || (!records.weight && records.seconds === null && records.repsNoLoad === null && records.repsAt.size === 0)) return null;
   const trim = (n: number) => String(Math.round(n * 10) / 10);
   const newest = [...todaysRecords.values()].at(-1) ?? null;
-  // The weight in use now: today's last set, or last time's top set.
-  const current = exercise.sets.filter((s) => !s.drop).at(-1) ?? records.last?.set ?? null;
-  const currentLoad = current ? setLoadKg(current, exercise, null) : null;
+  // The weight in use now: today's last set, or last time's top set (said in today's terms).
+  const today = exercise.sets.filter((s) => !s.drop).at(-1) ?? null;
+  const current = today ?? records.last?.set ?? null;
+  const currentLoad = today ? setLoadKg(today, exercise, null) : (records.last?.loadKg ?? null);
+  const currentWeight = today ? today.weight : records.last ? weightAsSaid(records.last.set, records.last.loadKg, exercise) : null;
   const repsHere = current ? bestRepsAt(records, currentLoad) : null;
 
   let main: string;
   let sub: string | null = null;
   if (records.seconds !== null && exercise.measure === 'time') main = formatDurationS(records.seconds);
   else if (records.weight) {
-    main = `${trim(records.weight.set.weight ?? 0)} ×${records.weight.set.reps ?? '–'}`;
-    if (current?.weight != null && repsHere !== null && currentLoad !== records.weight.loadKg) sub = t('at {w}: ×{reps}', { w: trim(current.weight), reps: repsHere });
+    main = `${trim(weightAsSaid(records.weight.set, records.weight.loadKg, exercise) ?? 0)} ×${records.weight.set.reps ?? '–'}`;
+    if (currentWeight != null && repsHere !== null && currentLoad !== records.weight.loadKg) sub = t('at {w}: ×{reps}', { w: trim(currentWeight), reps: repsHere });
   } else main = `×${records.repsNoLoad ?? 0}`;
 
   const fresh = newest !== null;
@@ -1560,19 +1562,20 @@ function PrTile({
 
 // "Last time 27.5 ×8 · 3 days ago" under the exercise, often more useful than the PR for picking
 // today's working weight. "First time" for an exercise with no history.
-function LastTime({ records, now, theme }: { records: ExerciseRecords; now: Date; theme: Theme }) {
+function LastTime({ exercise, records, now, theme }: { exercise: LoggedExercise; records: ExerciseRecords; now: Date; theme: Theme }) {
   const last = records.last;
   if (!last) {
     return <Text style={[styles.lastTime, { color: theme.textMuted }]}>{t('First time')}</Text>;
   }
   const trim = (n: number) => String(Math.round(n * 10) / 10);
   const set = last.set;
+  const weight = weightAsSaid(set, last.loadKg, exercise);
   const what =
     set.durationS != null
       ? formatDurationS(set.durationS)
-      : set.weight === null
+      : weight === null
         ? `×${set.reps ?? '–'}`
-        : `${trim(set.weight)} ×${set.reps ?? '–'}`;
+        : `${trim(weight)} ×${set.reps ?? '–'}`;
   const days = daysSince(new Date(last.date), now);
   const when = days === 0 ? t('today') : days === 1 ? t('yesterday') : t('{n} days ago', { n: days });
   return (
