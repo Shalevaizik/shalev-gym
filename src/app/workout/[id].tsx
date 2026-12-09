@@ -1505,7 +1505,8 @@ function SetRow({
 
 // The PR tile at the end of the set row (IDEAS 2026-12-01, option B): the weight PR, and under it
 // the most reps ever at the weight in use now. When a set today beats a record it turns lime:
-// "NEW PR · weight" or "NEW PR · reps". Nothing the first time an exercise is done.
+// "NEW PR" over the set that broke it, like "15 ×8" (BUGS.md, 2026-12-09). Nothing the first time
+// an exercise is done.
 function PrTile({
   exercise,
   records,
@@ -1519,7 +1520,10 @@ function PrTile({
 }) {
   if (!records || (!records.weight && records.seconds === null && records.repsNoLoad === null && records.repsAt.size === 0)) return null;
   const trim = (n: number) => String(Math.round(n * 10) / 10);
-  const newest = [...todaysRecords.values()].at(-1) ?? null;
+  // The newest set today that broke a record, shown on the tile as it was done: "15 ×8".
+  const newestId = [...todaysRecords.keys()].at(-1) ?? null;
+  const newest = newestId ? (todaysRecords.get(newestId) ?? null) : null;
+  const newestSet = newestId ? (exercise.sets.find((s) => s.id === newestId) ?? null) : null;
   // The weight in use now: today's last set, or last time's top set (said in today's terms).
   const today = exercise.sets.filter((s) => !s.drop).at(-1) ?? null;
   const current = today ?? records.last?.set ?? null;
@@ -1536,11 +1540,17 @@ function PrTile({
   } else main = `×${records.repsNoLoad ?? 0}`;
 
   const fresh = newest !== null;
+  let freshText = newest ? t(newest) : '';
+  if (newestSet) {
+    if (newestSet.durationS != null) freshText = formatDurationS(newestSet.durationS);
+    else if (newestSet.weight !== null) freshText = `${trim(newestSet.weight)} ×${newestSet.reps ?? '–'}`;
+    else if (newestSet.reps !== null) freshText = `×${newestSet.reps}`;
+  }
   return (
     <View
       accessibilityLabel={
         fresh
-          ? t('New personal record: {kind}', { kind: t(newest) })
+          ? t('New personal record: {kind}', { kind: t(newest) }) + (newestSet ? `, ${freshText}` : '')
           : t('Personal record {pr}', { pr: main }) + (sub ? `, ${sub}` : '')
       }
       accessible
@@ -1549,7 +1559,7 @@ function PrTile({
         <Ionicons color={fresh ? theme.onAccent : theme.accent} name="trophy" size={10} /> {fresh ? t('NEW PR') : t('PR')}
       </Text>
       <Text numberOfLines={1} style={[styles.setTileValue, { color: fresh ? theme.onAccent : theme.text }]}>
-        {fresh ? t(newest) : main}
+        {fresh ? freshText : main}
       </Text>
       {!fresh && sub && (
         <Text numberOfLines={1} style={[styles.prSub, { color: theme.textMuted }]}>
