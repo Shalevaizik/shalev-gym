@@ -1106,8 +1106,9 @@ export default function WorkoutScreen() {
     );
   }
 
-  // Design v2, bottom of the screen: Same again · Undo · Next exercise in one row (used after almost
+  // Design v2, bottom of the screen: Same again · Next exercise in one row (used after almost
   // every set, so always visible), and under it the big lime Record set button, where the thumb is.
+  // The Undo button was removed in 1.4.1 (Shalev, 2026-12-12); saying "undo" still works.
   const busyOrListening = saving || speech.listening;
   const quickActions = mode === 'sets' && target && !doubt && !keyboardOpen && !confirmingEnd && !quickOpen && (
     <View style={styles.actionRow}>
@@ -1118,13 +1119,6 @@ export default function WorkoutScreen() {
         icon="repeat"
         label={t('Same again')}
         onPress={() => previous && addSets(target, lastRound(target.sets), null, new Date())}
-        theme={theme}
-      />
-      <ActionPill
-        disabled={busyOrListening || !lastLogged(active)}
-        icon="arrow-undo"
-        label={t('Undo')}
-        onPress={undo}
         theme={theme}
       />
       <ActionPill
@@ -1602,7 +1596,7 @@ function LastTime({ exercise, records, now, theme }: { exercise: LoggedExercise;
   );
 }
 
-// A small pill button for the row above Record set: Same again, Undo, Next exercise.
+// A small pill button for the row above Record set: Same again, Next exercise.
 function ActionPill({
   label,
   onPress,

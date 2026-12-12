@@ -22,6 +22,7 @@ Planned 2026-12-04 (Shalev): fixes and workout-screen changes found while using 
 - Bug: deadlift credited 60% Back, should be 60% Legs: glutes as the main muscle, hamstrings, lower back and traps as helpers (BUGS.md, 2026-12-05).
 - Bug: the workout's total time is cut off in the header of the workout screen and must always be fully visible (BUGS.md, 2026-12-05).
 - Bug: remove the "Start a new workout" button from Analyse → Recovery; it hides the list of groups and muscles (BUGS.md, 2026-12-05).
+- Change: remove the Undo button from the row under the exercise; saying "undo" still works (BUGS.md, 2026-12-12; done).
 - Bug: in a superset, the Record set button ran off the right edge of the screen with a long exercise name (BUGS.md, 2026-12-12; fixed).
 - Bug: the PR and "Last time" showed old 1.3.0 totals as the weight per dumbbell (60 instead of 30 per hand) (BUGS.md, 2026-12-07; fixed).
 - Idea: a simple graphic showing how many sets of the exercise are done, instead of a new tile per set; each set's details only in the session log under Exercises (IDEAS.md, 2026-12-04). The number pad, opened today from the "next" tile, needs another way in.
