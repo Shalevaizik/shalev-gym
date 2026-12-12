@@ -1167,15 +1167,22 @@ export default function WorkoutScreen() {
       ) : (
         <>
           <Ionicons color={speech.listening ? theme.accent : theme.onAccent} name={speech.listening ? 'pulse' : 'mic'} size={24} />
-          <Text numberOfLines={1} style={[styles.recordText, { color: speech.listening ? theme.accent : theme.onAccent }]}>
-            {speech.listening
-              ? t('Listening… tap to stop')
-              : active.length > 1
-                ? t('Record set · {name}', { name: exerciseName(target.name) })
-                : target.equipment === 'cardio'
-                  ? t('Record time')
-                  : t('Record set')}
-          </Text>
+          {!speech.listening && active.length > 1 ? (
+            // Superset: the exercise name goes on its own small line, so a long name never pushes the
+            // button past the edge of the screen (BUGS.md, 2026-12-12).
+            <View style={styles.recordLabels}>
+              <Text numberOfLines={1} style={[styles.recordText, { color: theme.onAccent }]}>
+                {target.equipment === 'cardio' ? t('Record time') : t('Record set')}
+              </Text>
+              <Text numberOfLines={1} style={[styles.recordSub, { color: theme.onAccent }]}>
+                {exerciseName(target.name)}
+              </Text>
+            </View>
+          ) : (
+            <Text numberOfLines={1} style={[styles.recordText, { color: speech.listening ? theme.accent : theme.onAccent }]}>
+              {speech.listening ? t('Listening… tap to stop') : target.equipment === 'cardio' ? t('Record time') : t('Record set')}
+            </Text>
+          )}
         </>
       )}
     </Pressable>
@@ -1764,7 +1771,10 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
   disabled: { opacity: 0.45 },
   record: {
-    flexGrow: 1,
+    // flex: 1 (grow AND shrink from 0) keeps the button inside the row next to the keypad button;
+    // flexGrow alone let a long label make it wider than the screen (BUGS.md, 2026-12-12).
+    flex: 1,
+    minWidth: 0,
     minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1776,6 +1786,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   recordText: { fontSize: 20, fontFamily: FONT.display, flexShrink: 1 },
+  recordLabels: { flexShrink: 1, minWidth: 0, alignItems: 'center' },
+  recordSub: { fontSize: 13, fontWeight: '600', opacity: 0.75, flexShrink: 1 },
   recordRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   keyButton: { width: 44, height: 44, borderWidth: 1, borderRadius: RADIUS.small, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   keyButtonBig: { width: 56, height: 64, borderRadius: RADIUS.pill },
