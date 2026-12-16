@@ -41,7 +41,15 @@ function add(records: ExerciseRecords, exercise: LoggedExercise, sets: LoggedSet
       continue;
     }
     const load = setLoadKg(set, exercise, null);
-    if (load !== null && (!records.weight || load > records.weight.loadKg)) records.weight = { set, loadKg: load };
+    // The heaviest load; at the same load, the set with the most reps, so the tile reads "70 ×12"
+    // and not the first time 70 was reached ("70 ×8") (BUGS.md, 2026-12-16).
+    if (
+      load !== null &&
+      (!records.weight ||
+        load > records.weight.loadKg ||
+        (loadKey(load) === loadKey(records.weight.loadKg) && (set.reps ?? 0) > (records.weight.set.reps ?? 0)))
+    )
+      records.weight = { set, loadKg: load };
     if (set.reps === null) continue;
     if (load === null) records.repsNoLoad = Math.max(records.repsNoLoad ?? 0, set.reps);
     else records.repsAt.set(loadKey(load), Math.max(records.repsAt.get(loadKey(load)) ?? 0, set.reps));

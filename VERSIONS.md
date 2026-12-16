@@ -25,6 +25,7 @@ Planned 2026-12-04 (Shalev): fixes and workout-screen changes found while using 
 - Change: remove the Undo button from the row under the exercise; saying "undo" still works (BUGS.md, 2026-12-12; done).
 - Bug: in a superset, the Record set button ran off the right edge of the screen with a long exercise name (BUGS.md, 2026-12-12; fixed).
 - Bug: the PR and "Last time" showed old 1.3.0 totals as the weight per dumbbell (60 instead of 30 per hand) (BUGS.md, 2026-12-07; fixed).
+- Bug: the PR tile showed the first set at the top weight (70 ×8) instead of the most reps there (70 ×12) (BUGS.md, 2026-12-16; fixed).
 - Idea: a simple graphic showing how many sets of the exercise are done, instead of a new tile per set; each set's details only in the session log under Exercises (IDEAS.md, 2026-12-04). The number pad, opened today from the "next" tile, needs another way in.
 - Idea: move the exercise's PR out of the set row, decided together with the set graphic (IDEAS.md, 2026-12-04).
 

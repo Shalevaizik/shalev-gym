@@ -34,6 +34,21 @@ describe('personal records', () => {
     expect(beats(records, today, set(22.5, 15))).toBeNull();
   });
 
+  it('keeps the most reps at the top weight for the PR tile', () => {
+    // Seated Cable Row: 70 ×8 first, 70 ×12 later. The tile should read 70 ×12 (BUGS.md, 2026-12-16).
+    const rows = [
+      workout('2026-11-20', [exercise('Seated Cable Row', 'Back', [set(70, 8)])]),
+      workout('2026-12-04', [exercise('Seated Cable Row', 'Back', [set(50, 12), set(70, 12)])]),
+    ];
+    const records = recordsOf('Seated Cable Row', rows);
+    expect(records.weight?.set.weight).toBe(70);
+    expect(records.weight?.set.reps).toBe(12);
+    // 70 ×12 again only ties: no new PR; 70 ×13 is a reps PR.
+    const today = exercise('Seated Cable Row', 'Back', []);
+    expect(beats(records, today, set(70, 12))).toBeNull();
+    expect(beats(records, today, set(70, 13))).toBe('reps');
+  });
+
   it('compares time for timed exercises', () => {
     const records = recordsOf('Plank', past);
     expect(records.seconds).toBe(75);
